@@ -19,11 +19,11 @@
   "author": "heswell",
   "license": "MIT",
   "dependencies": {
-    "@heswell/vuu-server": "4.6.0",
+    "@heswell/vuu-server": "5.0.0",
     "@heswell/vuu-table": "1.1.0"
   },
   "devDependencies": {
-    "@heswell/service-utils": "1.3.0",
+    "@heswell/service-utils": "1.3.1",
     "@vuu-ui/vuu-protocol-types": "5.0.0-alpha.2",
     "csv-parse": "^7.0.3"
   }

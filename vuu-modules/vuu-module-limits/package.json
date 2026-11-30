@@ -16,7 +16,7 @@
   "author": "heswell",
   "license": "MIT",
   "peerDependencies": {
-    "@heswell/vuu-server": "^4.6.0",
+    "@heswell/vuu-server": "^5.0.0",
     "@heswell/vuu-table": "^1.1.0"
   }
 }

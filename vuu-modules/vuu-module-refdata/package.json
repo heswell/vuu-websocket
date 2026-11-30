@@ -19,7 +19,7 @@
     "@heswell/equity-refdata-service": "1.0.1"
   },
   "peerDependencies": {
-    "@heswell/vuu-server": "^4.0.0",
+    "@heswell/vuu-server": "^5.0.0",
     "@heswell/vuu-table": "^1.0.1"
   }
 }

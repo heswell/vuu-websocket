@@ -1,6 +1,6 @@
 {
   "name": "@heswell/vuu-data-engine-local",
-  "version": "4.3.0",
+  "version": "5.0.0",
   "description": "In-browser Vuu server (VuuModule, tables, EngineDataSource) built on @heswell/vuu-table and @heswell/vuu-viewport",
   "main": "src/index.ts",
   "module": "src/index.ts",
@@ -33,9 +33,9 @@
   },
   "dependencies": {
     "@heswell/module-admin": "^2.2.0",
-    "@heswell/user-admin": "^1.0.2",
+    "@heswell/user-admin": "^1.1.0",
     "@heswell/vuu-table": "^1.1.0",
-    "@heswell/vuu-viewport": "^1.2.0"
+    "@heswell/vuu-viewport": "^1.3.0"
   },
   "peerDependencies": {
     "@vuu-ui/core": "^5.0.0-alpha.2",

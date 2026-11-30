@@ -1,6 +1,6 @@
 {
   "name": "@heswell/vuu-server-node",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Node.js runtime for @heswell/vuu-server: HTTP and websocket servers (node:http, ws) and YAML",
   "type": "module",
   "main": "src/index.ts",
@@ -30,10 +30,10 @@
     "yaml": "^2.8.0"
   },
   "peerDependencies": {
-    "@heswell/vuu-server": "^4.5.0"
+    "@heswell/vuu-server": "^4.5.0 || ^5.0.0"
   },
   "devDependencies": {
-    "@heswell/vuu-server": "^4.6.0",
+    "@heswell/vuu-server": "^5.0.0",
     "@types/ws": "^8.18.0"
   },
   "repository": {

@@ -17,8 +17,8 @@
   "author": "heswell",
   "license": "MIT",
   "dependencies": {
-    "@heswell/user-admin": "1.0.2",
-    "@heswell/vuu-server": "4.6.0",
+    "@heswell/user-admin": "1.1.0",
+    "@heswell/vuu-server": "5.0.0",
     "@heswell/vuu-table": "1.1.0"
   }
 }
