@@ -11,6 +11,6 @@
   },
   "dependencies": {
     "@heswell/vuu-table": "1.1.0",
-    "@heswell/vuu-viewport": "1.2.0"
+    "@heswell/vuu-viewport": "1.3.0"
   }
 }

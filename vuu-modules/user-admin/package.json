@@ -1,6 +1,6 @@
 {
   "name": "@heswell/user-admin",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "Reusable VUU user-administration module",
   "type": "module",
   "main": "src/index.ts",

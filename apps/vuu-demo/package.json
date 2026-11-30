@@ -18,7 +18,7 @@
   "dependencies": {
     "@heswell/vuu-module-limits": "1.0.0",
     "@heswell/vuu-module-refdata": "1.0.1",
-    "@heswell/vuu-server": "4.6.0",
+    "@heswell/vuu-server": "5.0.0",
     "@heswell/vuu-table": "1.1.0",
     "@vuu-ui/vuu-utils": "5.0.0-alpha.2",
     "pino": "9.6.0"

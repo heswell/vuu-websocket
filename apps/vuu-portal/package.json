@@ -1,6 +1,6 @@
 {
   "name": "@heswell/vuu-portal",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "description": "VUU portal server with remote module discovery",
   "type": "module",
   "main": "src/index.ts",
@@ -42,12 +42,12 @@
     "@heswell/module-admin": "^2.3.0"
   },
   "peerDependencies": {
-    "@heswell/vuu-server": "^3.1.0 || ^4.0.0",
+    "@heswell/vuu-server": "^4.5.0 || ^5.0.0",
     "@heswell/vuu-table": "^1.0.1",
     "@vuu-ui/vuu-protocol-types": "^5.0.0-alpha.2"
   },
   "devDependencies": {
-    "@heswell/vuu-server": "^4.6.0",
+    "@heswell/vuu-server": "^5.0.0",
     "@heswell/vuu-table": "^1.1.0",
     "@vuu-ui/vuu-protocol-types": "5.0.0-alpha.2"
   },
