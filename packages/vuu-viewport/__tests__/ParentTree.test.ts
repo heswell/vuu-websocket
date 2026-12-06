@@ -190,6 +190,21 @@ describe("InMemoryViewport parent-key tree", () => {
     expect(client.summary).toEqual(["firm d1 c2 closed"]);
   });
 
+  test("row keys are filter matches with their ancestors, open or not", () => {
+    const { vp } = createViewport();
+    expect(vp.getRowKeys()).toEqual([
+      "firm",
+      "le1",
+      "desk1",
+      "book1",
+      "desk2",
+      "le2",
+    ]);
+    vp.setConfig({ filterSpec: { filter: 'name = "Book 1"' } });
+    vp.closeTreeNode("le1");
+    expect(vp.getRowKeys()).toEqual(["firm", "le1", "desk1", "book1"]);
+  });
+
   test("a base filter removes rows before the tree is built", () => {
     const { client, vp } = createViewport({
       tree: { parentColumn: "parentId", openDepth: 9 },

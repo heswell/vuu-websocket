@@ -80,7 +80,11 @@ const setup = async () => {
         user: { name: USER },
       },
       namedParams,
-      viewport: { dataTable: table, selectedKeys: new Set<string>() },
+      viewport: {
+        dataTable: table,
+        rowKeys: table.rows.map((row) => String(row[table.indexOfKeyField])),
+        selectedKeys: new Set<string>(),
+      },
     } as unknown as RpcParams);
 
   const createSession = async (sessionType: "edit" | "import") => {

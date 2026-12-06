@@ -852,6 +852,15 @@ export class EngineDataSource
     return this.engine.selectedRowCount;
   }
 
+  /**
+   * The keys of the rows in this viewport, as a Vuu server viewport has
+   * them: rows that pass the filter, in sort order. Grouping doesn't
+   * change them; a parent-key tree includes the ancestors of matches.
+   */
+  getViewportKeys(): string[] {
+    return this.engine.getRowKeys();
+  }
+
   /** keys (in the source table) of selected rows */
   getSelectedRowIds(): string[] {
     return this.engine.getSelectedRowKeys();

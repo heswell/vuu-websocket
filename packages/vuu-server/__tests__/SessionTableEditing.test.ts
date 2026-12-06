@@ -508,6 +508,22 @@ describe("session table blueprints", () => {
     expect(sessionTable.getRowAtKey("A")[1]).toBe("ALPHA");
   });
 
+  test("All copies the viewport's rows, in the viewport's order", () => {
+    const { baseTable, handler, tableContainer } = testContext();
+    baseTable.insert(sourceRow("C", "Gamma", 300));
+    const result = handler.processRpcRequest("createSessionTable", {
+      namedParams: { copyOption: "All", sessionType: "edit" },
+      viewport: {
+        dataTable: baseTable,
+        rowKeys: ["C", "A"],
+        selectedKeys: new Set<string>(),
+      },
+      ctx: { session: { sessionId: "test-session" } },
+    } as RpcParams);
+    const sessionTable = sessionTableFromResult(tableContainer, result);
+    expect(sessionTable.rows.map((row) => row[0])).toEqual(["C", "A"]);
+  });
+
   test("maxSessionTableSize caps the copied rows", () => {
     class One extends CreateSessionTableRpcHandler {
       protected maxSessionTableSize = 1;
@@ -748,6 +764,11 @@ function action(sessionTable: InMemSessionDataTable, key: string) {
   return sessionTable.getRowAtKey(key)[sessionTable.columnMap.vuuAction];
 }
 
+/** The keys of an unfiltered viewport on the table, in table order. */
+function tableKeys(dataTable: DataTable) {
+  return dataTable.rows.map((row) => String(row[dataTable.indexOfKeyField]));
+}
+
 function call(
   handler: CreateSessionTableRpcHandler,
   rpcName: string,
@@ -757,7 +778,7 @@ function call(
 ) {
   return handler.processRpcRequest(rpcName, {
     namedParams,
-    viewport: { dataTable, selectedKeys },
+    viewport: { dataTable, rowKeys: tableKeys(dataTable), selectedKeys },
     ctx: { session: { sessionId: "test-session" } },
   } as RpcParams);
 }

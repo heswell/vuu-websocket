@@ -801,6 +801,20 @@ export class InMemoryViewport<R = ViewportRow>
    * Source table keys of all rows in the viewport, less any deselected. When
    * grouped, a deselected group excludes all of its leaf rows.
    */
+  getRowKeys(): string[] {
+    this.applyPending();
+    const { rows, indexOfKeyField } = this.table;
+    const index = this.#index;
+    const parentTree = this.#parentTree;
+    const keys: string[] = [];
+    for (let pos = 0; pos < this.#indexLen; pos++) {
+      const rowIdx = index[pos];
+      if (parentTree && !parentTree.includes(rowIdx)) continue;
+      keys.push(String(rows[rowIdx][indexOfKeyField]));
+    }
+    return keys;
+  }
+
   private selectAllRowKeys(): string[] {
     this.applyPending();
     const deselected = this.#deselected;

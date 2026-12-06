@@ -240,7 +240,10 @@ export class CreateSessionTableRpcHandler extends EndEditSessionRpcHandler {
         }
       };
       if (copyOption === "All") {
-        sourceTable.rows.forEach(copyRow);
+        // the rows of the viewport, filtered and sorted, as in Scala Vuu
+        for (const key of viewport.rowKeys) {
+          copyRow(sourceTable.getRowAtKey(key, false));
+        }
       } else if (copyOption === "Selected") {
         // keys that are not (or no longer) visible are ignored
         viewport.selectedKeys.forEach((key) =>
@@ -335,9 +338,10 @@ export class CreateSessionTableRpcHandler extends EndEditSessionRpcHandler {
         }
       };
       if (copyOption === "All") {
-        for (const row of sourceTable.rows) {
+        // the rows of the viewport, filtered and sorted, as in Scala Vuu
+        for (const key of viewport.rowKeys) {
           if (remaining === 0) break;
-          copyRow(row);
+          copyRow(sourceTable.getRowAtKey(key, false));
         }
       } else if (copyOption === "Selected") {
         // keys that are not (or no longer) visible are ignored

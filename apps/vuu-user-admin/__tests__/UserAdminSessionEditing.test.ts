@@ -101,7 +101,13 @@ function createContext() {
 async function beginSession(context: ReturnType<typeof createContext>) {
   const result = await context.service.processRpcRequest("beginEditSession", {
     namedParams: { editSessionMode: "inline-all-rows" },
-    viewport: { dataTable: context.sourceTable, selectedKeys: new Set() },
+    viewport: {
+      dataTable: context.sourceTable,
+      rowKeys: context.sourceTable.rows.map((row) =>
+        String(row[context.sourceTable.indexOfKeyField]),
+      ),
+      selectedKeys: new Set(),
+    },
     ctx: { session: { sessionId: "test-session" } },
   } as RpcParams);
   if (result.type === "ERROR_RESULT") throw new Error(result.errorMessage);
@@ -117,7 +123,13 @@ function request(
 ) {
   return context.service.processRpcRequest(rpcName, {
     namedParams,
-    viewport: { dataTable, selectedKeys: new Set() },
+    viewport: {
+      dataTable,
+      rowKeys: dataTable.rows.map((row) =>
+        String(row[dataTable.indexOfKeyField]),
+      ),
+      selectedKeys: new Set(),
+    },
     ctx: { session: { sessionId: "test-session" } },
   } as RpcParams);
 }

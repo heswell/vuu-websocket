@@ -86,7 +86,13 @@ function createContext() {
   ) =>
     service.processRpcRequest(rpcName, {
       namedParams,
-      viewport: { dataTable, selectedKeys: new Set() },
+      viewport: {
+        dataTable,
+        rowKeys: dataTable.rows.map((row) =>
+          String(row[dataTable.indexOfKeyField]),
+        ),
+        selectedKeys: new Set(),
+      },
       ctx: { session: { sessionId: "test-session" } },
     } as RpcParams);
 
