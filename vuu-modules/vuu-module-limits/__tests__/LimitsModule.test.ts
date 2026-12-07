@@ -5,6 +5,7 @@ import {
   LifecycleContainer,
   LoginTokenService,
   type RpcParams,
+  type TableContainer,
   VuuServer,
   VuuServerConfig,
   VuuWebSocketOptions,
@@ -15,6 +16,7 @@ import type {
 } from "@vuu-ui/vuu-protocol-types";
 import {
   businessDay,
+  createLimitsAdminRoutes,
   LIMIT_DEFINITIONS,
   LimitsModule,
   LimitsStore,
@@ -122,7 +124,16 @@ const setup = async () => {
         );
   };
 
-  const activate = () => call(limits, "activatePendingLimits");
+  const [activatePending] = createLimitsAdminRoutes(() => tableContainer);
+  const activate = async () => {
+    const url = new URL("https://localhost/api/admin/limits/activate-pending");
+    const response = await activatePending.handle({
+      params: {},
+      req: new Request(url, { method: "POST" }),
+      url,
+    });
+    expect(response.status).toBe(204);
+  };
 
   /** The editChange of each row of a session, by key. */
   const editChanges = (session: InMemSessionDataTable) =>
@@ -206,6 +217,31 @@ describe("LimitsModule", () => {
     await addLimits(vega);
     await activate();
     expect(row("LIM-0001")).toMatchObject({ change: "", active: true });
+  });
+
+  test("activating pending limits is an admin route, not an RPC", async () => {
+    const { addLimits, call, limits, row } = await setup();
+    await addLimits(vega);
+    expect(() => call(limits, "activatePendingLimits")).toThrow(
+      "could not find rpcMethodHandler activatePendingLimits",
+    );
+    expect(row("LIM-0001")).toMatchObject({ active: false });
+  });
+
+  test("the admin route reports when no limits module is registered", async () => {
+    const [activatePending] = createLimitsAdminRoutes(() => ({
+      getTable: () => {
+        throw Error("not found");
+      },
+    }) as unknown as TableContainer);
+    const url = new URL("https://localhost/api/admin/limits/activate-pending");
+    expect(() =>
+      activatePending.handle({
+        params: {},
+        req: new Request(url, { method: "POST" }),
+        url,
+      }),
+    ).toThrow("No limits module is registered");
   });
 
   test("a change to an Active limit is held until the next business day", async () => {

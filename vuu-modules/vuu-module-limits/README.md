@@ -50,9 +50,16 @@ Options:
   (Saturday and Sunday belong to the Friday before), pending changes take
   effect: new limits become `active`, held changes are applied and deleted
   limits are removed. `changed_by` is the user who saved the change.
-- **`activatePendingLimits`** RPC, on a `limitDefinitions` viewport, applies
-  pending changes at once, as at the start of the next business day. For
-  demos and tests.
+- **Activate pending limits.** `createLimitsAdminRoutes` adds
+  `POST /limits/activate-pending` to the development admin api, which
+  applies pending changes at once, as at the start of the next business day.
+  For demos and tests; it is not part of the Vuu api. Pass it to
+  `createVuuServerApplication` as `additionalAdminRoutes`, and set
+  `vuu.admin.enabled=true`:
+
+  ```sh
+  curl -k -X POST https://localhost:8443/api/admin/limits/activate-pending
+  ```
 
 Limits are held in memory, and the server starts with none.
 
