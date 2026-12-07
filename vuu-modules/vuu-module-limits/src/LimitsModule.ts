@@ -10,7 +10,7 @@ import { EntityLimitsSessionService } from "./EntityLimitsSessionService";
 import { LimitsProvider } from "./LimitsProvider";
 import { LimitsService } from "./LimitsService";
 import { LimitsSessionService } from "./LimitsSessionService";
-import { LimitsStore } from "./LimitsStore";
+import { limitsStoreFor } from "./LimitsStore";
 import {
   editEntityLimits,
   editLimitDefinitions,
@@ -39,9 +39,8 @@ export interface LimitsModuleOptions {
 export const LimitsModule = ({
   namespace = "LIMITS",
 }: LimitsModuleOptions = {}) => {
-  let store: LimitsStore | undefined;
   const storeFor = (table: Table | DataTable) =>
-    (store ??= new LimitsStore(table as DataTable));
+    limitsStoreFor(table as DataTable);
 
   return ModuleFactory.withNameSpace(namespace)
     .addTable(

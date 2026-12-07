@@ -273,3 +273,18 @@ export class LimitsStore {
     }
   }
 }
+
+const stores = new WeakMap<DataTable, LimitsStore>();
+
+/**
+ * The store of a limitDefinitions table. Its services and the admin api share
+ * it, since it holds the changes waiting for the next business day.
+ */
+export const limitsStoreFor = (table: DataTable) => {
+  let store = stores.get(table);
+  if (store === undefined) {
+    store = new LimitsStore(table);
+    stores.set(table, store);
+  }
+  return store;
+};
