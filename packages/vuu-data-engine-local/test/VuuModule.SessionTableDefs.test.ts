@@ -336,6 +336,48 @@ describe("VuuModule session table blueprints", () => {
   });
 });
 
+describe("All copies the rows of the viewport, as in Scala Vuu", () => {
+  const viewport = (module: VuuModule<"items">, config: object) =>
+    module.createDataSource("items", "source-vp", {
+      columns: ["id", "name"],
+      ...config,
+    } as DataSourceConfig) as TickingArrayDataSource;
+
+  const filtered = { filterSpec: { filter: 'name = "Beta"' } };
+  const sorted = { sort: { sortDefs: [{ column: "name", sortType: "D" }] } };
+
+  const keysOf = (module: BlueprintModule, result: RpcResult) =>
+    module.session(sessionTableName(result)).data.map((row) => row[0]);
+
+  it("with createSessionTable, only the rows that pass the filter", async () => {
+    const module = new BlueprintModule();
+    const result = await createSessionTable(viewport(module, filtered), {
+      copyOption: "All",
+      sessionType: "edit",
+    });
+    expect(keysOf(module, result)).toEqual(["B"]);
+  });
+
+  it("with createSessionTable, in sort order", async () => {
+    const module = new BlueprintModule();
+    const result = await createSessionTable(viewport(module, sorted), {
+      copyOption: "All",
+      sessionType: "edit",
+    });
+    expect(keysOf(module, result)).toEqual(["B", "A"]);
+  });
+
+  it("with beginEditSession, only the rows that pass the filter", async () => {
+    const module = new BlueprintModule();
+    const result = (await viewport(module, filtered).rpcRequest({
+      type: "RPC_REQUEST",
+      rpcName: "beginEditSession",
+      params: { editSessionMode: "all-rows" },
+    } as never)) as RpcResult;
+    expect(keysOf(module, result)).toEqual(["B"]);
+  });
+});
+
 describe("VuuModule beginEditSession backward compatibility", () => {
   const beginEditSession = (
     ds: TickingArrayDataSource,

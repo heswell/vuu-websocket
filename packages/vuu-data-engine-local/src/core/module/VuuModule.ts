@@ -1338,10 +1338,16 @@ export abstract class VuuModule<
     try {
       const sourceRows: TableRow[] = [];
       if (effectiveCopyOption === "All") {
+        // the rows of the viewport, filtered and sorted, as in Scala Vuu
         const { permissionFilter } = subscription;
-        for (const row of sourceTable.data) {
+        const keys = (dataSource as ModuleDataSource).getViewportKeys();
+        for (const key of keys) {
           if (sourceRows.length >= this.maxSessionTableSize) break;
-          if (permissionFilter === undefined || permissionFilter(row)) {
+          const row = sourceTable.findByKey(key);
+          if (
+            row &&
+            (permissionFilter === undefined || permissionFilter(row))
+          ) {
             sourceRows.push(row);
           }
         }
@@ -1885,7 +1891,11 @@ export abstract class VuuModule<
     sessionType?: SessionType,
   ) {
     if (editSessionMode === "All" || editSessionMode.endsWith("all-rows")) {
-      return this.createSessionTableWithAllRows(sourceTable, sessionTableName);
+      return this.createSessionTableWithAllRows(
+        sourceTable,
+        sessionTableName,
+        dataSource,
+      );
     } else if (
       editSessionMode === "Selected" ||
       editSessionMode === "selected-rows"
@@ -1911,14 +1921,23 @@ export abstract class VuuModule<
     }
   }
 
+  /** The rows of the viewport, filtered and sorted, as in Scala Vuu. */
   protected createSessionTableWithAllRows(
-    { data, schema }: Table,
+    sourceTable: Table,
     _sessionTableName: string,
+    dataSource: ModuleDataSource,
   ) {
+    const { schema } = sourceTable;
     const sessionSchema = sessionTableSchema(schema);
+    const sessionData: TableRow[] = [];
+    for (const key of dataSource.getViewportKeys()) {
+      if (sessionData.length >= this.maxSessionTableSize) break;
+      const row = sourceTable.findByKey(key);
+      if (row) sessionData.push(sessionTableRow(row, schema));
+    }
     return new Table(
       sessionSchema,
-      data.map((row) => sessionTableRow(row, schema)),
+      sessionData,
       buildDataColumnMapFromSchema(sessionSchema),
     );
   }

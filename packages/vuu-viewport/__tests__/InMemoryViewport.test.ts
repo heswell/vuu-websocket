@@ -306,6 +306,31 @@ describe("InMemoryViewport flat", () => {
     expect(vp.size).toBe(0);
   });
 
+  test("row keys are the filtered rows, in sort order, grouping ignored", () => {
+    const table = createTable(100);
+    const vp = new InMemoryViewport(table, {
+      id: "vp1",
+      ...config({
+        sort: { sortDefs: [{ column: "price", sortType: "A" }] },
+        filterSpec: { filter: 'ccy = "EUR"' },
+        groupBy: ["exchange"],
+      }),
+      range: { from: 0, to: 100 },
+    });
+    vp.getCurrentRange();
+    const expected = table.rows
+      .map((r, i) => [r, i] as const)
+      .filter(([r]) => r[1] === "EUR")
+      .sort(
+        ([r1, i1], [r2, i2]) =>
+          (r1[3] as number) - (r2[3] as number) ||
+          table.seqAt(i1) - table.seqAt(i2),
+      )
+      .map(([r]) => r[0]);
+    expect(expected.length).toBeGreaterThan(0);
+    expect(vp.getRowKeys()).toEqual(expected);
+  });
+
   test("narrowing filter keeps sort", () => {
     const table = createTable(300);
     const vp = new InMemoryViewport(table, {

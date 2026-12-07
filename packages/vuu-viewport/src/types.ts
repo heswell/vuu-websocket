@@ -212,6 +212,12 @@ export interface ViewportEngine<R = ViewportRow> {
   getSelectedValues(column: string): Set<VuuRowDataItemType>;
   /** source table keys of selected rows (leaf rows of selected groups) */
   getSelectedRowKeys(): string[];
+  /**
+   * Source table keys of the viewport's rows: filtered, in sort order.
+   * Grouping doesn't change them. A parent-key tree includes the ancestors
+   * of the rows that match its filter.
+   */
+  getRowKeys(): string[];
 
   /** distinct values of a column within the filtered rows, for typeahead */
   getUniqueValues(

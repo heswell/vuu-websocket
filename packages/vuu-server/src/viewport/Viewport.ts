@@ -428,6 +428,14 @@ export class Viewport extends EventEmitter<ViewportEvents> {
    * Keys of selected table rows. When grouped, a selected group row
    * contributes all of its leaf rows.
    */
+  /**
+   * Keys of the viewport's rows: filtered, in sort order, as Scala Vuu's
+   * getKeys.
+   */
+  get rowKeys(): string[] {
+    return this.#engine.getRowKeys();
+  }
+
   get selectedKeys(): ReadonlySet<string> {
     const keys = this.hasGroupBy
       ? new Set(this.#engine.getSelectedRowKeys())
