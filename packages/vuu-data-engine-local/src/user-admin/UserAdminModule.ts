@@ -15,6 +15,10 @@ import {
   type RpcService,
   type ServiceHandler,
 } from "../core/module/VuuModule";
+import {
+  VUU_ACTION_COLUMN,
+  getRowAction,
+} from "../core/module/session-row-actions";
 import { createTable } from "../core/table/TableContainer";
 import { buildDataColumnMapFromSchema, Table } from "../Table";
 import { USER_ADMIN_INITIAL_SNAPSHOT } from "./initialSnapshot";
@@ -334,7 +338,7 @@ export class UserAdminModule extends VuuModule<UserAdminTableName> {
         ({ name }) => !columns.some((column) => column.name === name),
       );
       sessionTableDefs[`edit-${tableName}`] = {
-        columns: [...columns, ...extraColumns],
+        columns: [...columns, ...extraColumns, VUU_ACTION_COLUMN],
         key,
         services,
       };
@@ -356,11 +360,12 @@ export class UserAdminModule extends VuuModule<UserAdminTableName> {
     }
     if (sourceTable.name !== "users") return;
     const permissionsIndex = sessionTable.map.permissions;
-    const actionIndex = sessionTable.map.vuuAction;
+    const keyIndex = sessionTable.map[sessionTable.schema.key];
     const userIdIndex = sessionTable.map.user_id;
     const usernameIndex = sessionTable.map.username;
     for (const row of sessionTable.data) {
-      if (row[actionIndex] !== "editCell") continue;
+      const action = getRowAction(sessionTable, String(row[keyIndex]));
+      if (action !== "editCell") continue;
 
       const userId = String(row[userIdIndex]);
       const sourceRow = sourceTable.findByKey(userId);
@@ -393,7 +398,10 @@ export class UserAdminModule extends VuuModule<UserAdminTableName> {
       sourceTable.name === "roles" &&
       sessionTable.data.some(
         (row) =>
-          row[sessionTable.map.vuuAction] === "addRow" &&
+          getRowAction(
+            sessionTable,
+            String(row[sessionTable.map[sessionTable.schema.key]]),
+          ) === "addRow" &&
           row[sessionTable.map.vuuMsg] === "client role created",
       );
     const groupChangesSaved =
@@ -413,7 +421,6 @@ export class UserAdminModule extends VuuModule<UserAdminTableName> {
   }
 
   private async saveGroupsFromSession(sessionTable: Table) {
-    const actionIndex = sessionTable.map.vuuAction;
     const messageIndex = sessionTable.map.vuuMsg;
     const keyIndex = sessionTable.map[sessionTable.schema.key];
     const groupIdIndex = sessionTable.map.group_id;
@@ -421,7 +428,8 @@ export class UserAdminModule extends VuuModule<UserAdminTableName> {
     const roleAssignmentsIndex = sessionTable.map.role_assignments;
 
     for (const row of sessionTable.data) {
-      if (row[actionIndex] === "addRow" && !row[messageIndex]) {
+      const action = getRowAction(sessionTable, String(row[keyIndex]));
+      if (action === "addRow" && !row[messageIndex]) {
         const name = requiredString(
           { group_name: row[groupNameIndex] },
           "group_name",
@@ -441,7 +449,7 @@ export class UserAdminModule extends VuuModule<UserAdminTableName> {
         await this.saveGroupRoleAssignments(group.id, roleIds, snapshot);
         sessionTable.update(String(row[keyIndex]), "vuuMsg", "group created");
       } else if (
-        row[actionIndex] === "editCell" &&
+        action === "editCell" &&
         typeof row[roleAssignmentsIndex] === "string" &&
         row[roleAssignmentsIndex] !== ""
       ) {
@@ -552,7 +560,6 @@ export class UserAdminModule extends VuuModule<UserAdminTableName> {
   }
 
   private async saveClientRolesFromSession(sessionTable: Table) {
-    const actionIndex = sessionTable.map.vuuAction;
     const messageIndex = sessionTable.map.vuuMsg;
     const keyIndex = sessionTable.map[sessionTable.schema.key];
     const snapshot = await this.store.snapshot();
@@ -561,7 +568,8 @@ export class UserAdminModule extends VuuModule<UserAdminTableName> {
     );
 
     const pendingRoles = [...sessionTable.data].flatMap((row) => {
-      if (row[actionIndex] !== "addRow" || row[messageIndex]) return [];
+      const action = getRowAction(sessionTable, String(row[keyIndex]));
+      if (action !== "addRow" || row[messageIndex]) return [];
       const params = Object.fromEntries(
         sessionTable.schema.columns.map(({ name }) => [
           name,
