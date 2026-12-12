@@ -5,7 +5,11 @@ import {
   EditSessionRpcHandler,
   type DataTable,
 } from "@heswell/vuu-server";
-import { SessionTableDef, TableDef } from "../src/api/TableDef";
+import {
+  SessionTableDef,
+  TableDef,
+  VUU_ACTION_COLUMN,
+} from "../src/api/TableDef";
 import { InMemDataTable } from "../src/core/table/InMemDataTable";
 import { InMemSessionDataTable } from "../src/core/table/InMemSessionDataTable";
 import { TableContainer } from "../src/core/table/TableContainer";
@@ -428,10 +432,10 @@ describe("session table blueprints", () => {
       "itemId",
       "name",
       "note",
+      // vuuMsg is added, vuuAction only if the blueprint declares it
       "vuuMsg",
-      "vuuAction",
     ]);
-    expect(sessionTable.getRowAtKey("A")).toEqual(["A", "Alpha", "", "", ""]);
+    expect(sessionTable.getRowAtKey("A")).toEqual(["A", "Alpha", "", ""]);
 
     call(handler, "editCell", sessionTable, {
       column: "name",
@@ -452,6 +456,39 @@ describe("session table blueprints", () => {
     ).toEqual({ type: "SUCCESS_RESULT", data: undefined });
     expect(baseTable.getRowAtKey("A")[1]).toBe("Alpha edited");
     expect(baseTable.getRowAtKey("B")[1]).toBe("Beta");
+    expect(baseTable.getRowAtKey("C").slice(0, 2)).toEqual(["C", "Gamma"]);
+  });
+
+  test("a blueprint without vuuAction still tracks and saves each row's change", () => {
+    const { addBlueprint, baseTable, handler, tableContainer } = testContext();
+    addBlueprint("plain-items");
+    const sessionTable = sessionTableFromResult(
+      tableContainer,
+      call(handler, "createSessionTable", baseTable, {
+        copyOption: "All",
+        sessionTableName: "plain-items",
+        sessionType: "edit",
+      }),
+    );
+    expect(sessionTable.columnMap.vuuAction).toBeUndefined();
+
+    call(handler, "deleteSelectedRows", sessionTable, {}, new Set(["A"]));
+    call(handler, "addRow", sessionTable, { key: "C", data: { name: "Gamma" } });
+    expect(sessionTable.isAddedRow("C")).toBe(true);
+    expect(
+      sessionTable
+        .getSessionChanges()
+        .map(({ action, key }) => [key, action]),
+    ).toEqual([
+      ["A", "deleteRow"],
+      ["C", "addRow"],
+    ]);
+    expect(sessionTable.rows.every((row) => !("undefined" in row))).toBe(true);
+
+    expect(
+      call(handler, "endEditSession", sessionTable, { save: true }),
+    ).toEqual({ type: "SUCCESS_RESULT", data: undefined });
+    expect(baseTable.getRowAtKey("A", false)).toBeUndefined();
     expect(baseTable.getRowAtKey("C").slice(0, 2)).toEqual(["C", "Gamma"]);
   });
 
@@ -719,7 +756,7 @@ function testContext({
     blueprintDef.setModule({ name: module } as ViewServerModule);
     tableContainer.addTable(new InMemDataTable(blueprintDef, joinProvider));
   };
-  addBlueprint("edit-items");
+  addBlueprint("edit-items", [...ITEM_COLUMNS, VUU_ACTION_COLUMN]);
 
   return {
     addBlueprint,

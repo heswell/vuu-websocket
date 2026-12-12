@@ -74,11 +74,12 @@ export class LimitsSessionService extends CreateSessionTableRpcHandler {
     return result;
   }
 
-  protected validateCellEdit({ column, row, table, value }: CellEdit) {
+  protected validateCellEdit({ column, key, table, value }: CellEdit) {
     if (column === "editChange") {
       return "editChange is maintained by the server";
     }
-    const isAddedRow = row[table.columnMap.vuuAction] === "addRow";
+    const isAddedRow =
+      (table as Partial<InMemSessionDataTable>).isAddedRow?.(key) === true;
     if (LIMIT_INSERT_ONLY_COLUMNS.includes(column) && !isAddedRow) {
       return `${column} can only be set when a limit is added`;
     }

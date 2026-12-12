@@ -11,6 +11,7 @@ import {
   type EditHooks,
   type PreparedSessionSave,
 } from "../src/core/module/edit-hooks";
+import { VUU_ACTION_COLUMN } from "../src/core/module/session-row-actions";
 
 const schema: TableSchema = {
   columns: [
@@ -35,7 +36,11 @@ class EditingModule extends VuuModule<"items"> {
     this.tables = { items: table };
     this.editHooks = hooks ? { items: hooks } : {};
     this.sessionTableDefs = {
-      "edit-items": { columns: schema.columns, key: "id", editHooks: hooks },
+      "edit-items": {
+        columns: [...schema.columns, VUU_ACTION_COLUMN],
+        key: "id",
+        editHooks: hooks,
+      },
     };
   }
 

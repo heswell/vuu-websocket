@@ -2,6 +2,7 @@ export * from "./ArrayProxy";
 export * from "./core/filter/PermissionFilter";
 export * from "./core/module/VuuModule";
 export * from "./core/module/edit-hooks";
+export * from "./core/module/session-row-actions";
 export {
   type AnyVuuModule,
   createLocalEngine,

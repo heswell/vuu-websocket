@@ -51,7 +51,8 @@ export interface ModuleDataSourceConstructorProps extends EngineDataSourceConstr
   rpcServices?: RpcService[];
   session?: SessionDataSourceOverrides;
   visualLinkService?: VisualLinkHandler;
-  vuuModule?: Pick<IVuuModule, "createDataSource">;
+  vuuModule?: Pick<IVuuModule, "createDataSource"> &
+    Partial<Pick<IVuuModule, "getTableSchema">>;
 }
 
 /**
@@ -68,7 +69,8 @@ export class ModuleDataSource extends EngineDataSource {
   #getVisualLinks?: (
     tableName: string,
   ) => LinkDescriptorWithLabel[] | undefined;
-  #vuuModule?: Pick<IVuuModule, "createDataSource">;
+  #vuuModule?: Pick<IVuuModule, "createDataSource"> &
+    Partial<Pick<IVuuModule, "getTableSchema">>;
 
   constructor({
     getVisualLinks,
@@ -138,13 +140,20 @@ export class ModuleDataSource extends EngineDataSource {
         this.config,
         effectiveOverrides?.columns,
       );
-      const baseColumns = sessionConfig.columns.includes("vuuAction")
-        ? sessionConfig.columns
-        : sessionConfig.columns.concat("vuuAction");
-      const columns =
-        sessionType === "import" && !baseColumns.includes("vuuRowNum")
-          ? baseColumns.concat("vuuRowNum")
-          : baseColumns;
+      // vuuAction and, for an import, vuuRowNum are subscribed if the
+      // session table has them; it has them if its blueprint declares them.
+      const sessionColumnNames = new Set(
+        this.#vuuModule
+          ?.getTableSchema?.(sessionTable.table)
+          ?.columns.map(({ name }) => name),
+      );
+      const extraColumns = (
+        sessionType === "import" ? ["vuuAction", "vuuRowNum"] : ["vuuAction"]
+      ).filter(
+        (name) =>
+          sessionColumnNames.has(name) && !sessionConfig.columns.includes(name),
+      );
+      const columns = sessionConfig.columns.concat(extraColumns);
       const sessionDataSource = this.#vuuModule?.createDataSource(
         sessionTable.table,
         sessionTable.table,

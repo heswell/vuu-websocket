@@ -128,8 +128,17 @@ export class InMemSessionDataTable extends InMemDataTable {
       if (columnIndex !== undefined) row[columnIndex] = value;
     }
     row[this.indexOfKeyField] = key;
-    row[columnMap.vuuAction] = "";
+    this.setActionColumn(row, "");
     return row;
+  }
+
+  /**
+   * Shows a row's change in vuuAction, if this table has the column. It has
+   * it only if the session table blueprint declares it.
+   */
+  private setActionColumn(row: VuuDataRow, action: SessionTableAction) {
+    const index = this.columnMap.vuuAction;
+    if (index !== undefined) row[index] = action;
   }
 
   addSessionRow(
@@ -150,7 +159,7 @@ export class InMemSessionDataTable extends InMemDataTable {
       row[columnIndex] = value;
     }
     row[this.indexOfKeyField] = key;
-    row[this.columnMap.vuuAction] = "addRow";
+    this.setActionColumn(row, "addRow");
     this.#changes.set(key, {
       action: "addRow",
       cellUpdates: {},
@@ -181,7 +190,7 @@ export class InMemSessionDataTable extends InMemDataTable {
     change.action = "deleteRow";
     this.#changes.set(key, change);
     const newRow = row.slice();
-    newRow[this.columnMap.vuuAction] = "deleteRow";
+    this.setActionColumn(newRow, "deleteRow");
     super.update(this.rowIndexAtKey(key), newRow);
   }
 

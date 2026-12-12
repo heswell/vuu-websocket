@@ -96,22 +96,32 @@ export const isSessionTableDef = (
   true;
 
 /**
- * Columns every session table instance carries. Added to the blueprint's
- * columns when the blueprint does not define them.
+ * The vuuAction column, which shows the change made to each session table
+ * row: "addRow", "editCell", "deleteRow" or "". A session table blueprint has
+ * it only if it declares it, as in Scala Vuu. Session tables track each
+ * row's change whether or not they have the column.
  */
-const SESSION_TABLE_COLUMNS: Column[] = [
-  { name: "vuuMsg", dataType: "string" },
-  { name: "vuuAction", dataType: "string" },
+export const VUU_ACTION_COLUMN: Column = {
+  name: "vuuAction",
+  dataType: "string",
+};
+
+const VUU_MSG_COLUMN: Column = { name: "vuuMsg", dataType: "string" };
+
+/** Columns every legacy (beginEditSession) session table carries. */
+const LEGACY_SESSION_TABLE_COLUMNS: Column[] = [
+  VUU_MSG_COLUMN,
+  VUU_ACTION_COLUMN,
 ];
 
 /**
  * The definition of a session table instance, the blueprint's definition
- * plus any of the session columns (vuuMsg, vuuAction) it does not define.
+ * plus vuuMsg, if it does not define it. vuuAction is not added.
  */
 export const toSessionTableInstanceDef = (
   tableDef: SessionTableDef,
 ): SessionTableDef => {
-  const extraColumns = SESSION_TABLE_COLUMNS.filter(
+  const extraColumns = [VUU_MSG_COLUMN].filter(
     ({ name }) => !tableDef.columns.some((column) => column.name === name),
   );
   const { schema } = tableDef;
@@ -148,7 +158,7 @@ export const legacySessionTableDef = (
 ): SessionTableDef => {
   const extraColumns = [
     ...customColumns,
-    ...SESSION_TABLE_COLUMNS.filter(
+    ...LEGACY_SESSION_TABLE_COLUMNS.filter(
       ({ name }) =>
         !tableDef.columns.some((column) => column.name === name) &&
         !customColumns.some((column) => column.name === name),

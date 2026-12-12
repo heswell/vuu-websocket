@@ -14,6 +14,10 @@ import {
   VuuModule,
 } from "../src/core/module/VuuModule";
 import type { TickingArrayDataSource } from "../src/ModuleDataSource";
+import {
+  VUU_ACTION_COLUMN,
+  getRowAction,
+} from "../src/core/module/session-row-actions";
 import { buildDataColumnMapFromSchema, Table, type TableRow } from "../src/Table";
 
 const schema: TableSchema = {
@@ -191,16 +195,10 @@ describe("VuuModule session table blueprints", () => {
       "itemId",
       "name",
       "note",
+      // vuuMsg is added, vuuAction only if the blueprint declares it
       "vuuMsg",
-      "vuuAction",
     ]);
-    expect(sessionTable.findByKey("A")?.slice(0, 5)).toEqual([
-      "A",
-      "Alpha",
-      "",
-      "",
-      "",
-    ]);
+    expect(sessionTable.findByKey("A")).toEqual(["A", "Alpha", "", ""]);
 
     const session = module.createDataSource(name as "items", name, {
       columns: ["itemId", "name", "note"],
@@ -462,5 +460,100 @@ describe("VuuModule beginEditSession backward compatibility", () => {
       ["A", "Alpha", 1.5],
       ["B", "Beta", 2.5],
     ]);
+  });
+});
+
+describe("vuuAction, as in Scala Vuu, exists only if the blueprint declares it", () => {
+  const rpc = (
+    session: TickingArrayDataSource,
+    rpcName: string,
+    params: Record<string, unknown>,
+  ) =>
+    session.rpcRequest({
+      type: "RPC_REQUEST",
+      rpcName,
+      params,
+    } as never) as Promise<RpcResult>;
+
+  it("is not added when undeclared, each row's change is still tracked and saved", async () => {
+    const module = new BlueprintModule();
+    const session = (await sourceDataSource(module).createSessionDataSource(
+      "All",
+      "edit",
+    )) as TickingArrayDataSource;
+    const sessionTable = module.session(session.table?.table as string);
+    expect(sessionTable.map.vuuAction).toBeUndefined();
+    expect(session.columns).not.toContain("vuuAction");
+
+    await rpc(session, "deleteRow", { key: "A" });
+    expect(getRowAction(sessionTable, "A")).toBe("deleteRow");
+    expect(await session.editCell("A", "name", "x")).toEqual(
+      error("editCell: cannot edit a deleted row"),
+    );
+
+    await session.editCell("B", "name", "Beta edited");
+    expect(getRowAction(sessionTable, "B")).toBe("editCell");
+    await rpc(session, "undoRowChange", { key: "B" });
+    expect(getRowAction(sessionTable, "B")).toBeUndefined();
+    expect(sessionTable.findByKey("B")?.[1]).toBe("Beta");
+
+    await session.addRow?.({ id: "C", name: "Gamma" });
+    expect(getRowAction(sessionTable, "C")).toBe("addRow");
+
+    await session.endEditSession?.(true);
+    expect(module.items.findByKey("A")).toBeUndefined();
+    expect(module.items.findByKey("B")?.slice(0, 2)).toEqual(["B", "Beta"]);
+    expect(module.items.findByKey("C")?.slice(0, 2)).toEqual(["C", "Gamma"]);
+    // the session stays open with no pending changes
+    expect(getRowAction(sessionTable, "C")).toBeUndefined();
+  });
+
+  it("an added row keeps its action when its key is edited", async () => {
+    const module = new BlueprintModule();
+    const session = (await sourceDataSource(module).createSessionDataSource(
+      "All",
+      "edit",
+    )) as TickingArrayDataSource;
+    const sessionTable = module.session(session.table?.table as string);
+    await session.addRow?.({ id: "C", name: "Gamma" });
+    expect(await session.editCell("C", "id", "D")).toMatchObject({
+      type: "SUCCESS_RESULT",
+    });
+    expect(getRowAction(sessionTable, "C")).toBeUndefined();
+    expect(getRowAction(sessionTable, "D")).toBe("addRow");
+
+    await session.endEditSession?.(true);
+    expect(module.items.findByKey("D")?.slice(0, 2)).toEqual(["D", "Gamma"]);
+  });
+
+  it("shows each row's change when declared", async () => {
+    const module = new BlueprintModule({
+      sessionTableDefs: {
+        "edit-items": {
+          columns: [...schema.columns, VUU_ACTION_COLUMN],
+          key: "id",
+        },
+      },
+    });
+    const session = (await sourceDataSource(module).createSessionDataSource(
+      "All",
+      "edit",
+    )) as TickingArrayDataSource;
+    const sessionTable = module.session(session.table?.table as string);
+    expect(session.columns).toContain("vuuAction");
+    const action = (key: string) =>
+      sessionTable.findByKey(key)?.[sessionTable.map.vuuAction];
+
+    await rpc(session, "deleteRow", { key: "A" });
+    await session.editCell("B", "name", "Beta edited");
+    await session.addRow?.({ id: "C", name: "Gamma" });
+    expect([action("A"), action("B"), action("C")]).toEqual([
+      "deleteRow",
+      "editCell",
+      "addRow",
+    ]);
+
+    await rpc(session, "undoRowChange", { key: "A" });
+    expect(action("A")).toBe("");
   });
 });

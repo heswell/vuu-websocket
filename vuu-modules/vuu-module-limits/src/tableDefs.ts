@@ -1,6 +1,7 @@
 import {
   SessionTableDef,
   TableDef,
+  VUU_ACTION_COLUMN,
   VUU_DEFAULT_COLUMNS,
   type ColumnDef,
 } from "@heswell/vuu-server";
@@ -72,24 +73,27 @@ export const limitDefinitions = TableDef({
 });
 
 /**
- * Edit session: the columns a user enters, and editChange, maintained by
- * the server, which describes the change saving each limit will make.
+ * Edit session: the columns a user enters, editChange, maintained by the
+ * server, which describes the change saving each limit will make, and
+ * vuuAction.
  */
 export const editLimitDefinitions = SessionTableDef({
   columns: [
     limitKeyColumn,
     ...definitionColumns,
     { name: "editChange", dataType: "string" },
+    VUU_ACTION_COLUMN,
   ],
   keyField: "limit_key",
   name: `edit-${LIMIT_DEFINITIONS}`,
 });
 
-/** Import session: the columns a user enters, and the CSV row number. */
+/** Import session: the columns a user enters, vuuAction and the CSV row number. */
 export const importLimitDefinitions = SessionTableDef({
   columns: [
     limitKeyColumn,
     ...definitionColumns,
+    VUU_ACTION_COLUMN,
     { name: "vuuRowNum", dataType: "int" },
   ],
   keyField: "limit_key",
@@ -143,9 +147,12 @@ export const entityLimits = TableDef({
   name: ENTITY_LIMITS,
 });
 
-/** Edit session: every column. The server keeps the effective values. */
+/**
+ * Edit session: every column, and vuuAction. The server keeps the
+ * effective values.
+ */
 export const editEntityLimits = SessionTableDef({
-  columns: entityLimitColumns,
+  columns: [...entityLimitColumns, VUU_ACTION_COLUMN],
   keyField: "entity_id",
   name: `edit-${ENTITY_LIMITS}`,
 });
