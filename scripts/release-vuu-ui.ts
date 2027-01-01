@@ -221,7 +221,8 @@ if (options.skipPublish) {
 }
 
 // 2. Build everything once, then publish in dependency order.
-run(["npm", "run", "build:packages"]);
+// Published packages always carry every feature, whatever VUU_FEATURES says.
+run(["npm", "run", "build:packages", "--", "--features", "full"]);
 const published: string[] = [];
 try {
   for (const { name, nextVersion } of releases) {

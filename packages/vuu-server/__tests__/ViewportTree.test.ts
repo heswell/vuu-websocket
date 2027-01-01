@@ -4,7 +4,11 @@ import type { VuuViewportCreateRequest } from "@vuu-ui/vuu-protocol-types";
 import { InMemDataTable } from "../src/core/table/InMemDataTable";
 import { TableContainer } from "../src/core/table/TableContainer";
 import type { ViewServerModule } from "../src/core/module/VsModule";
-import { CreateViewPortSuccess } from "../src/net/Messages";
+import { FEATURE_TREE } from "../src/features";
+import {
+  ChangeViewPortSuccess,
+  CreateViewPortSuccess,
+} from "../src/net/Messages";
 import { isClientRequestError } from "../src/net/ClientRequestError";
 import { JoinTableProvider } from "../src/provider/JoinTableProvider";
 import type { ProviderContainer } from "../src/provider/ProviderContainer";
@@ -98,7 +102,7 @@ const refusal = (fn: () => unknown) => {
   return undefined;
 };
 
-describe("Viewport (server) parent-key tree", () => {
+describe.skipIf(!FEATURE_TREE)("Viewport (server) parent-key tree", () => {
   test("rows carry the tree prefix, keyed by the table key", () => {
     const { createViewport, rowUpdates } = setup();
     const vp = createViewport();
@@ -191,5 +195,40 @@ describe("Viewport (server) parent-key tree", () => {
           createRequest({ tree: undefined }),
         ),
     ).toBe(false);
+  });
+});
+
+// A build without the tree feature behaves as Scala Vuu, which has no tree
+describe.skipIf(FEATURE_TREE)("Viewport (server) without the tree feature", () => {
+  test("CREATE_VP ignores tree: the viewport is flat", () => {
+    const { createViewport } = setup();
+    expect(createViewport().size).toBe(4);
+  });
+
+  test("an invalid tree is not refused, it is ignored", () => {
+    const { createViewport } = setup();
+    expect(
+      refusal(() => createViewport({ tree: { parentColumn: "nope" } })),
+    ).toBeUndefined();
+  });
+
+  test("CHANGE_VP ignores tree", () => {
+    const { createViewport } = setup();
+    const vp = createViewport({ tree: undefined });
+    vp.changeViewport({
+      columns: ["name"],
+      groupBy: [],
+      tree: { parentColumn: "parentId" },
+    });
+    expect(vp.size).toBe(4);
+  });
+
+  test("CREATE_VP_SUCCESS and CHANGE_VP_SUCCESS don't echo tree", () => {
+    const { createRequest } = setup();
+    const request = createRequest();
+    expect("tree" in CreateViewPortSuccess("vp1", "limits", request)).toBe(
+      false,
+    );
+    expect("tree" in ChangeViewPortSuccess("vp1", request)).toBe(false);
   });
 });

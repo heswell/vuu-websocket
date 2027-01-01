@@ -108,6 +108,21 @@ Websocket close codes (`VuuCloseCode`):
 | 4004 | `LoginFailed` | invalid or expired token |
 | 4005 | `HeartbeatTimeout` | the client stopped responding |
 
+## Feature flags
+
+The published package has every feature. A build with `--features compat`
+leaves out the features Scala Vuu doesn't have (parent-key trees, viewport
+export) and behaves as Scala Vuu does. `vuuServerFeatures` says which features
+a build has:
+
+```ts
+import { vuuServerFeatures } from "@heswell/vuu-server";
+
+vuuServerFeatures.tree; // true in the published package
+```
+
+See [docs/design/feature-flags.md](../../docs/design/feature-flags.md).
+
 ## Session and send-cycle stats
 
 Queued row updates are sent to every session once per send cycle (60 ms).

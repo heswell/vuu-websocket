@@ -10,6 +10,7 @@ import {
   createAdminHttpHandler,
 } from "../net/http/admin/AdminHttpHandler";
 import { createViewportExportHttpHandler } from "../viewport/export/ViewportExportHttpHandler";
+import { FEATURE_VIEWPORT_EXPORT } from "../features";
 import { createNotificationAdminRoutes } from "../net/http/admin/NotificationAdminRoutes";
 import { LifecycleContainer } from "../toolbox/thread/LifecycleContainer";
 import { ViewServerModule } from "./module/VsModule";
@@ -139,7 +140,10 @@ export function createVuuServerApplication({
     },
   );
   const exportPath = config.getString(ConfigKeys.exportPath, "/api/export");
-  const exportHandlers = config.getBoolean(ConfigKeys.exportEnabled, true)
+  const exportEnabled =
+    FEATURE_VIEWPORT_EXPORT &&
+    config.getBoolean(ConfigKeys.exportEnabled, true);
+  const exportHandlers = exportEnabled
     ? [
         createViewportExportHttpHandler(() => getServer().viewportExports, {
           allowedOrigins,

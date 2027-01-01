@@ -96,6 +96,7 @@ export {
   type RpcNamedParams,
   type ServiceMessage,
 } from "./Service";
+export { vuuServerFeatures } from "./features";
 export * from "./api/TableDef";
 export * from "./api/ViewPortDef";
 export * from "./core/VuuServer";

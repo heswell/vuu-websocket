@@ -7,6 +7,7 @@ import type {
 import { Range } from "@vuu-ui/vuu-utils";
 import { EngineDataSource } from "../src/EngineDataSource";
 import { buildDataColumnMapFromSchema, Table } from "../src/Table";
+import { FEATURE_TREE } from "../src/features";
 
 // DataSourceRow metadata
 const IS_LEAF = 2;
@@ -69,7 +70,7 @@ const summary = (dataSource: EngineDataSource) => {
 
 const nextFrame = () => new Promise((resolve) => setTimeout(resolve, 20));
 
-describe("EngineDataSource parent-key tree", () => {
+describe.skipIf(!FEATURE_TREE)("EngineDataSource parent-key tree", () => {
   it("rows carry tree metadata and the table key", async () => {
     const { dataSource } = await createDataSource(1);
     expect(summary(dataSource)).toEqual([
@@ -133,5 +134,14 @@ describe("EngineDataSource parent-key tree", () => {
     } as never;
     await nextFrame();
     expect(summary(dataSource)).toEqual(["firm d1 c2 closed"]);
+  });
+});
+
+// A build without the tree feature ignores tree, as Scala Vuu does
+describe.skipIf(FEATURE_TREE)("EngineDataSource without the tree feature", () => {
+  it("tree is ignored: rows are flat and config has no tree", async () => {
+    const { dataSource } = await createDataSource(1);
+    expect(dataSource.size).toBe(4);
+    expect("tree" in dataSource.config).toBe(false);
   });
 });

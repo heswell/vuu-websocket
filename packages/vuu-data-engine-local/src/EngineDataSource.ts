@@ -26,6 +26,7 @@ import type {
   WithFullConfig,
 } from "@vuu-ui/vuu-data-types";
 import { parseFilter } from "@vuu-ui/vuu-filter-parser";
+import { FEATURE_TREE } from "./features";
 import type { Filter } from "@vuu-ui/vuu-filter-types";
 import type {
   LinkDescriptorWithLabel,
@@ -77,8 +78,9 @@ export type EngineDataSourceSubscribeProps = Omit<
  */
 type WithTree<T> = T & { tree?: VuuTree };
 
+/** undefined in a build without the tree feature, which ignores tree */
 const treeOf = (config: object): VuuTree | undefined =>
-  (config as WithTree<object>).tree;
+  FEATURE_TREE ? (config as WithTree<object>).tree : undefined;
 
 const isTreeChanged = (t1?: VuuTree, t2?: VuuTree) =>
   t1?.parentColumn !== t2?.parentColumn ||
@@ -486,7 +488,7 @@ export class EngineDataSource
         filterSpec: filterSpec || config.filterSpec,
         groupBy: groupBy || config.groupBy,
         sort: sort || config.sort,
-        tree: tree || treeOf(config),
+        tree: treeOf({ tree }) || treeOf(config),
       } as WithTree<typeof config>;
     }
 

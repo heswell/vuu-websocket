@@ -1,12 +1,20 @@
 import type { TableSchema } from "@heswell/vuu-table";
 import type { VuuTree } from "@heswell/vuu-viewport";
 import { ClientRequestError } from "../net/ClientRequestError";
+import { FEATURE_TREE } from "../features";
 
 /**
  * Adds the optional parent-key tree to a viewport request or reply. The
  * published protocol types don't have it yet.
  */
 export type WithTree<T> = T & { tree?: VuuTree };
+
+/**
+ * The tree of a request, or undefined in a build without the tree feature,
+ * which ignores tree as Scala Vuu does.
+ */
+export const requestedTree = (tree: VuuTree | undefined) =>
+  FEATURE_TREE ? tree : undefined;
 
 /**
  * Checks a requested tree against the table and the rest of the viewport

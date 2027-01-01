@@ -10,3 +10,4 @@ export {
 } from "./GroupTree.ts";
 export { ParentTree } from "./ParentTree.ts";
 export { InMemoryViewport, inMemoryDataEngine } from "./InMemoryViewport.ts";
+export { FEATURE_TREE } from "./features.ts";

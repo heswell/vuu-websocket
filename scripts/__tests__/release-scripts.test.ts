@@ -322,7 +322,9 @@ globalThis.setTimeout = () => { throw new Error("Unexpected verification delay")
       );
       const { code, output } = run("publish", ...(option ? [option] : []));
       expect(code).toBe(0);
-      expect(output).toContain("mock npm: npm run build:packages");
+      expect(output).toContain(
+        "mock npm: npm run build:packages -- --features full",
+      );
       expect(output).toContain("mock npm: npm pack --dry-run ./dist/user-admin");
       expect(output).toContain("mock npm: npm publish ./dist/user-admin");
       if (option === "--dry-run") {

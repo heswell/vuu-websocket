@@ -39,6 +39,8 @@
     "bench:data-engine-local": "npm run bench -w @heswell/vuu-data-engine-local",
     "bench:data-engine-local:1m": "npm run bench:scale -w @heswell/vuu-data-engine-local",
     "test": "bun test",
+    "test:compat": "bun ./scripts/test-features.ts compat",
+    "test:features": "bun ./scripts/test-features.ts",
     "bump:versions": "bun ./scripts/bump-versions.ts",
     "pub": "bun ./scripts/publish.ts",
     "release:vuu-ui": "bun ./scripts/release-vuu-ui.ts",

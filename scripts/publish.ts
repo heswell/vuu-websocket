@@ -165,7 +165,8 @@ const packageName = options.packageName ?? DEFAULT_PUBLISHABLE_PACKAGE_NAME;
 const { directory: packageDirectory, sourceManifestPath } =
   getPackage(packageName);
 const sourceManifest = readManifest(packageName, sourceManifestPath);
-runNpm(["run", "build:packages"]);
+// Published packages always carry every feature, whatever VUU_FEATURES says.
+runNpm(["run", "build:packages", "--", "--features", "full"]);
 assertBuiltPackageMatchesSource(sourceManifest, packageDirectory);
 runNpm(["pack", "--dry-run", `./${packageDirectory}`]);
 
