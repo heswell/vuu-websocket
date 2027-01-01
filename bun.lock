@@ -132,6 +132,25 @@
         "react": "^19.2.3",
       },
     },
+    "packages/vuu-engine-clickhouse": {
+      "name": "@heswell/vuu-engine-clickhouse",
+      "version": "0.1.0",
+      "devDependencies": {
+        "@clickhouse/client": "^1.26.0",
+        "@heswell/vuu-table": "^1.1.0",
+        "@heswell/vuu-viewport": "^1.3.0",
+        "@vuu-ui/vuu-data-types": "5.0.0-alpha.2",
+        "@vuu-ui/vuu-filter-parser": "5.0.0-alpha.2",
+        "@vuu-ui/vuu-filter-types": "5.0.0-alpha.2",
+        "@vuu-ui/vuu-protocol-types": "5.0.0-alpha.2",
+      },
+      "peerDependencies": {
+        "@vuu-ui/vuu-data-types": "^5.0.0-alpha.2",
+        "@vuu-ui/vuu-filter-parser": "^5.0.0-alpha.2",
+        "@vuu-ui/vuu-filter-types": "^5.0.0-alpha.2",
+        "@vuu-ui/vuu-protocol-types": "^5.0.0-alpha.2",
+      },
+    },
     "packages/vuu-server": {
       "name": "@heswell/vuu-server",
       "version": "5.0.0",
@@ -298,6 +317,8 @@
 
     "@ast-grep/napi-win32-x64-msvc": ["@ast-grep/napi-win32-x64-msvc@0.37.0", "", { "os": "win32", "cpu": "x64" }, "sha512-vCiFOT3hSCQuHHfZ933GAwnPzmL0G04JxQEsBRfqONywyT8bSdDc/ECpAfr3S9VcS4JZ9/F6tkePKW/Om2Dq2g=="],
 
+    "@clickhouse/client": ["@clickhouse/client@1.26.0", "", {}, "sha512-3utFAT/UXuGpiX4TyqOAmaxq+Qt8mi82Fyyt2ZJk9pVGc70UASSVavkVM03Sm4KC0ij1Z6iE4Z/3YbbO1tJI0A=="],
+
     "@codemirror/autocomplete": ["@codemirror/autocomplete@6.20.4", "", { "dependencies": { "@codemirror/language": "^6.0.0", "@codemirror/state": "^6.0.0", "@codemirror/view": "^6.17.0", "@lezer/common": "^1.0.0" } }, "sha512-yF8RhOf2SXlg00+qtupzLhrglcas61boqaONiNcbPIebHCpJocpqTBA6dyrtUrQO47hqyTdeob/3XnYilT7TaQ=="],
 
     "@codemirror/commands": ["@codemirror/commands@6.11.1", "", { "dependencies": { "@codemirror/language": "^6.0.0", "@codemirror/state": "^6.7.0", "@codemirror/view": "^6.27.0", "@lezer/common": "^1.1.0" } }, "sha512-O/4hG3SC1YwcmQ0d2UVNDs+AsaNWd1iHVxbTeEBuqH+6bExAiPK3iS/BvpY6rZGURALv4ZD3sIgcCmRvw3ehBg=="],
@@ -401,6 +422,8 @@
     "@heswell/vuu-data-engine-local": ["@heswell/vuu-data-engine-local@workspace:packages/vuu-data-engine-local"],
 
     "@heswell/vuu-demo": ["@heswell/vuu-demo@workspace:apps/vuu-demo"],
+
+    "@heswell/vuu-engine-clickhouse": ["@heswell/vuu-engine-clickhouse@workspace:packages/vuu-engine-clickhouse"],
 
     "@heswell/vuu-module-limits": ["@heswell/vuu-module-limits@workspace:vuu-modules/vuu-module-limits"],
 
