@@ -136,8 +136,16 @@ export interface EngineDataSourceConstructorProps extends Omit<
 /** client rows: 10 header slots, then column values */
 const CLIENT_DATA_OFFSET = 10;
 
+/**
+ * The "busy" event of finos/vuu#3063. Intersected here until our @vuu-ui
+ * dependencies reach a release whose DataSourceEvents declares it.
+ */
+type EngineDataSourceEvents = DataSourceEvents & {
+  busy: (busy: boolean) => void;
+};
+
 export class EngineDataSource
-  extends EventEmitter<DataSourceEvents>
+  extends EventEmitter<EngineDataSourceEvents>
   implements DataSourceBase<DataSourceRowWithBigint>
 {
   protected clientCallback: DataSourceSubscribeCallback | undefined;
@@ -170,6 +178,8 @@ export class EngineDataSource
   #bufferedRangeCache: VuuRange | undefined = undefined;
   #bufferedRangeSource: Range | undefined = undefined;
   #bufferedRangeMax = -1;
+  /** operations passed to whileBusy that have not yet settled */
+  #busyCount = 0;
   #size = 0;
   #status: DataSourceStatus = "initialising";
   #table: Table;
@@ -557,6 +567,32 @@ export class EngineDataSource
 
   get status() {
     return this.#status;
+  }
+
+  /**
+   * True while an operation passed to whileBusy is in progress. The engine
+   * applies subscribe and config changes synchronously, so it is never busy
+   * on its own account.
+   */
+  get busy() {
+    return this.#busyCount > 0;
+  }
+
+  /**
+   * Busy until `operation` settles; operations may overlap. Returns a promise
+   * that settles as `operation` does.
+   */
+  whileBusy<T>(operation: Promise<T>): Promise<T> {
+    this.#busyCount += 1;
+    if (this.#busyCount === 1) {
+      this.emit("busy", true);
+    }
+    return operation.finally(() => {
+      this.#busyCount -= 1;
+      if (this.#busyCount === 0) {
+        this.emit("busy", false);
+      }
+    });
   }
 
   // ---------------------------------------------------------------------------

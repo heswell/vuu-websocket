@@ -301,4 +301,43 @@ describe("EngineDataSource", () => {
       expect(dataSource.size).toBe(2);
     });
   });
+
+  describe("busy", () => {
+    it("is not busy by default, nor after subscribe or groupBy", async () => {
+      const dataSource = createDataSource();
+      const onBusy = vi.fn();
+      dataSource.on("busy", onBusy);
+      expect(dataSource.busy).toBe(false);
+      await dataSource.subscribe({ range: Range(0, 10) }, vi.fn());
+      dataSource.groupBy = ["ccy"];
+      expect(dataSource.busy).toBe(false);
+      expect(onBusy).not.toHaveBeenCalled();
+    });
+
+    it("is busy until the last overlapping operation settles", async () => {
+      const dataSource = createDataSource();
+      const onBusy = vi.fn();
+      dataSource.on("busy", onBusy);
+
+      let resolveFirst!: (value: string) => void;
+      let rejectSecond!: (reason: Error) => void;
+      const first = dataSource.whileBusy(
+        new Promise<string>((resolve) => (resolveFirst = resolve)),
+      );
+      const second = dataSource.whileBusy(
+        new Promise<never>((_, reject) => (rejectSecond = reject)),
+      );
+      expect(dataSource.busy).toBe(true);
+      expect(onBusy.mock.calls).toEqual([[true]]);
+
+      resolveFirst("done");
+      expect(await first).toBe("done");
+      expect(dataSource.busy).toBe(true);
+
+      rejectSecond(new Error("failed"));
+      await expect(second).rejects.toThrow("failed");
+      expect(dataSource.busy).toBe(false);
+      expect(onBusy.mock.calls).toEqual([[true], [false]]);
+    });
+  });
 });
