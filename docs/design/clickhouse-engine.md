@@ -230,37 +230,66 @@ This is a pure module with no I/O, so it is easy to unit test. It turns:
 ### 5.4 `ClickHouseGateway`
 
 This is a thin wrapper around one `@clickhouse/client` instance, shared by every
-virtualized table that uses the same connection:
+virtualized table that uses the same connection. It is implemented in
+`packages/vuu-engine-clickhouse/src/ClickHouseGateway.ts`, exported from the
+package's `./gateway` entry point so that only code that opens a connection
+depends on `@clickhouse/client`. The engine depends on `SqlBackend` alone:
 
 ```ts
 interface SqlBackend {
-  query<T>(req: {
-    sql: string;
-    params: Record<string, unknown>;
-    signal?: AbortSignal;
-    settings?: Record<string, unknown>;
-  }): Promise<T[]>;
+  query<Row extends unknown[] = unknown[]>(
+    statement: Statement, // { sql, params } from the SQL builder
+    options?: {
+      signal?: AbortSignal;
+      tag?: string; // names the caller in the query id, e.g. "vp-12-g3"
+      settings?: SqlSettings;
+    },
+  ): Promise<Row[]>;
 }
 ```
 
-- `createClient({ url, username, password, database, max_open_connections,
-  request_timeout, clickhouse_settings })`. The connection details come from
-  server configuration or environment variables, never from a module's source.
+- The gateway takes either connection options, for a client it creates and
+  closes, or a client shared with other code, which it leaves open. The
+  connection details come from server configuration or environment
+  variables, never from a module's source.
 - Every call uses `format: "JSONCompactEachRow"`, so each row is a positional
-  array that matches the projection order without re-mapping keys. It also passes
-  `query_params` and `abort_signal`.
-- A **concurrency limit** (a semaphore, default 8) protects ClickHouse
-  and the HTTP agent. Waiting requests are served in FIFO order. A request
-  whose signal aborts while it waits is dropped before it is sent.
-- Each query gets a `query_id` of the form `vuu-<vpId>-<generation>-<n>`, so
-  slow queries can be traced in `system.query_log`. When a request is aborted, the
-  gateway sends `KILL QUERY WHERE query_id = …` as a best effort, so that
-  ClickHouse stops working on it too.
-- The server sets defaults of `readonly: 1`, `max_execution_time` (default 10s)
-  and `max_result_rows`, as a guard against a mistaken query.
+  array that matches the projection order without re-mapping keys. It also
+  passes `query_params` and `abort_signal`.
+- A **concurrency limit** (`maxConcurrentQueries`, default 8) protects
+  ClickHouse and the HTTP agent. A query is sent at once when a slot is free.
+  Otherwise it waits, first come first served. A query whose signal aborts
+  while it waits is dropped without being sent.
+- Each query gets a `query_id` of the form
+  `vuu-<gateway>-<tag>-<n>`, so slow queries can be traced in
+  `system.query_log`. `<gateway>` is unique per gateway instance, because
+  ClickHouse rejects a query id that is already running.
+- **Cancelling.** Aborting the HTTP request does not stop the query on the
+  server by default: ClickHouse runs it to the end. The gateway sends
+  `cancel_http_readonly_queries_on_client_close = 1`, which makes ClickHouse
+  cancel a read-only query when its connection closes. This was checked on
+  26.12 (the query leaves `system.processes` within a second), so no
+  `KILL QUERY` is needed.
+- **Settings.** Defaults of `max_execution_time: 10` and
+  `max_result_rows: 100000` can be overridden per gateway or per query. Three
+  settings are always sent and cannot be overridden: `readonly: 1`,
+  `output_format_json_quote_64bit_integers: 1` (§8.3) and the cancel setting
+  above. `readonly: 1` still lets a request set other settings.
+- **Errors.** A ClickHouse error becomes a `SqlQueryError` with its `code`,
+  `type` (for example `SYNTAX_ERROR`, `READONLY`, `TIMEOUT_EXCEEDED`) and the
+  query id. A connection error becomes a `SqlQueryError` with no code. An
+  aborted query rejects with an `AbortError`; `isAbortError` tells them
+  apart.
+- **Logging.** `@clickhouse/client` logs every aborted request at ERROR
+  level, and the engine aborts superseded queries routinely. A client the
+  gateway creates therefore has its own log off, unless the connection
+  options configure one. Every failure still reaches the caller.
+- `close()` rejects waiting queries and new ones, lets running ones finish,
+  and closes the client if the gateway created it.
 
-`SqlBackend` is the seam for tests (an in-process fake) and for any future
-backend.
+`FakeSqlBackend` (exported from the package) is the seam for tests. It
+records every query, and either answers it from a responder or leaves it
+pending for the test to resolve or reject, so a test decides the order in
+which queries finish. An abort rejects a pending query, as the gateway does.
 
 ## 6. Query lifecycle
 

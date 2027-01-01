@@ -11,6 +11,10 @@
     ".": {
       "types": "./src/index.ts",
       "import": "./src/index.ts"
+    },
+    "./gateway": {
+      "types": "./src/gateway.ts",
+      "import": "./src/gateway.ts"
     }
   },
   "sideEffects": false,
@@ -20,6 +24,9 @@
   },
   "author": "heswell",
   "license": "MIT",
+  "dependencies": {
+    "@clickhouse/client": "^1.26.0"
+  },
   "peerDependencies": {
     "@vuu-ui/vuu-data-types": "^5.0.0-alpha.2",
     "@vuu-ui/vuu-filter-parser": "^5.0.0-alpha.2",
@@ -27,7 +34,6 @@
     "@vuu-ui/vuu-protocol-types": "^5.0.0-alpha.2"
   },
   "devDependencies": {
-    "@clickhouse/client": "^1.26.0",
     "@heswell/vuu-table": "workspace:*",
     "@heswell/vuu-viewport": "workspace:*",
     "@vuu-ui/vuu-data-types": "5.0.0-alpha.2",
