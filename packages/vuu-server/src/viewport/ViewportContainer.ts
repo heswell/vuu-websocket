@@ -45,6 +45,7 @@ import {
   ViewportNotFoundError,
 } from "../net/ClientRequestError";
 import type { WithTree } from "./ViewportTree";
+import { FEATURE_VIEWPORT_EXPORT } from "../features";
 
 const log = getLogger("vuu.viewport");
 
@@ -381,7 +382,13 @@ export class ViewportContainer extends EventEmitter<ViewportEvents> {
     ctx: RequestContext,
   ): RpcResult | Promise<RpcResult> {
     const viewport = this.getViewportForSession(viewPortId, ctx.session);
-    if (rpcName === EXPORT_VIEWPORT_RPC && this.viewportExports) {
+    // A build without viewport export passes EXPORT_VIEWPORT to the
+    // viewport's service, which rejects it as an unknown rpc
+    if (
+      FEATURE_VIEWPORT_EXPORT &&
+      rpcName === EXPORT_VIEWPORT_RPC &&
+      this.viewportExports
+    ) {
       try {
         return {
           type: "SUCCESS_RESULT",

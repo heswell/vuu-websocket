@@ -4,8 +4,10 @@ import {
   type PublishablePackageName,
   PUBLISHABLE_PACKAGE_NAMES_TEXT,
 } from "./publishable-packages";
+import { describeFeatures, resolveFeatures } from "./features";
 
 type Options = {
+  features?: string;
   packageName?: PublishablePackageName;
 };
 
@@ -16,6 +18,9 @@ Builds every publishable package by default.
 
 Options:
   --package <name>  Build only one of: ${PUBLISHABLE_PACKAGE_NAMES_TEXT}.
+  --features <spec> Features to build in (default full, or VUU_FEATURES):
+                    full, compat, compat,tree, full,-viewportExport. See
+                    scripts/features.ts.
   --help            Print this help message.`);
 };
 
@@ -55,15 +60,22 @@ const parseOptions = (): Options => {
       index = nextIndex;
       continue;
     }
+    if (argument === "--features" || argument.startsWith("--features=")) {
+      const { nextIndex, value } = getOptionValue(args, index, "--features");
+      options.features = value;
+      index = nextIndex;
+      continue;
+    }
     throw new Error(`Unknown argument "${argument}". Use --help for usage.`);
   }
 
   return options;
 };
 
-const runNpm = (args: string[]) => {
+const runNpm = (args: string[], env: Record<string, string>) => {
   console.log(`> npm ${args.join(" ")}`);
   const result = Bun.spawnSync(["npm", ...args], {
+    env: { ...process.env, ...env },
     stderr: "inherit",
     stdout: "inherit",
   });
@@ -73,11 +85,14 @@ const runNpm = (args: string[]) => {
   }
 };
 
-const { packageName } = parseOptions();
+const { features: featuresSpec, packageName } = parseOptions();
+const features = featuresSpec ?? process.env.VUU_FEATURES ?? "full";
+// Fails on a bad spec before anything is built.
+console.log(`Features: ${describeFeatures(resolveFeatures(features))}`);
 const packagesToBuild = packageName
   ? [getPublishablePackage(packageName)!]
   : PUBLISHABLE_PACKAGES;
 
 for (const { name } of packagesToBuild) {
-  runNpm(["run", "build", "--workspace", name]);
+  runNpm(["run", "build", "--workspace", name], { VUU_FEATURES: features });
 }

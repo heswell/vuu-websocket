@@ -10,6 +10,7 @@ import { filterNarrows, parseAndCompileFilter } from "./filter.ts";
 import { toProtocolValue, withIntegerAliases } from "./values.ts";
 import { aggValue, GroupTree, type GroupNode } from "./GroupTree.ts";
 import { ParentTree } from "./ParentTree.ts";
+import { FEATURE_TREE } from "./features.ts";
 import {
   createComparator,
   NO_SORT,
@@ -200,6 +201,8 @@ export class InMemoryViewport<R = ViewportRow>
     this.id = id;
     this.table = table;
     this.#tsCol = table.columnMap.vuuUpdatedTimestamp ?? -1;
+    // A build without the tree feature ignores tree, as Scala Vuu does
+    if (!FEATURE_TREE) tree = undefined;
     assertTreeConfig(tree, groupBy, aggregations);
     this.#config = { columns, sort, filterSpec, groupBy, aggregations, tree };
     this.#range = range;
@@ -216,7 +219,7 @@ export class InMemoryViewport<R = ViewportRow>
     );
     this.#sortSpec = toSortSpec(sort.sortDefs, table.columnMap);
     this.#compare = createComparator(table, this.#sortSpec);
-    if (tree) {
+    if (FEATURE_TREE && tree) {
       this.#parentTree = new ParentTree(table, tree);
       this.#treeDirty = true;
     }
@@ -513,6 +516,7 @@ export class InMemoryViewport<R = ViewportRow>
     const next: ViewportConfig = { ...current };
     for (const key in config) {
       const value = config[key as keyof ViewportConfig];
+      if (key === "tree" && !FEATURE_TREE) continue;
       if (value !== undefined || key === "tree") {
         (next as unknown as Record<string, unknown>)[key] = value;
       }
@@ -532,7 +536,9 @@ export class InMemoryViewport<R = ViewportRow>
       current.tree?.parentColumn !== next.tree?.parentColumn ||
       (current.tree?.openDepth ?? 0) !== (next.tree?.openDepth ?? 0);
     const parentTree = treeChanged
-      ? next.tree && new ParentTree(this.table, next.tree)
+      ? FEATURE_TREE && next.tree
+        ? new ParentTree(this.table, next.tree)
+        : undefined
       : this.#parentTree;
 
     this.#config = next;

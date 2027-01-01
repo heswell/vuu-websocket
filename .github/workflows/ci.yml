@@ -41,6 +41,12 @@ jobs:
         env:
           PERF_NO_TIME_ASSERT: "1"
 
+      # The Scala Vuu baseline: every feature of scripts/features.ts off.
+      - name: Run tests (compat features)
+        run: npm run test:compat
+        env:
+          PERF_NO_TIME_ASSERT: "1"
+
   engine-packages:
     name: Engine packages
     runs-on: ubuntu-latest
@@ -59,6 +65,14 @@ jobs:
       # bun.lock is the lockfile; npm still runs the package scripts.
       - name: Install dependencies
         run: bun install --frozen-lockfile
+
+      # The packages that read feature flags build without them too. Built
+      # first: the full builds below replace them, and are what gets packed.
+      - name: Build feature-flagged packages (compat features)
+        run: |
+          npm run build:packages -- --features compat --package @heswell/vuu-viewport
+          npm run build:packages -- --features compat --package @heswell/vuu-data-engine-local
+          npm run build:packages -- --features compat --package @heswell/vuu-server
 
       - name: Build engine packages
         run: |

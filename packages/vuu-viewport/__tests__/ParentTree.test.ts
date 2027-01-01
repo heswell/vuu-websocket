@@ -6,6 +6,7 @@ import {
   type ViewportBatch,
   type ViewportOptions,
 } from "../src/index.ts";
+import { FEATURE_TREE } from "../src/features.ts";
 
 const schema: TableSchema = {
   table: { module: "TEST", table: "limits" },
@@ -80,7 +81,7 @@ const createViewport = (
   return { client, table, vp };
 };
 
-describe("InMemoryViewport parent-key tree", () => {
+describe.skipIf(!FEATURE_TREE)("InMemoryViewport parent-key tree", () => {
   test("shows the roots, collapsed, by default", () => {
     const { client, vp } = createViewport();
     expect(vp.size).toBe(1);
@@ -348,5 +349,21 @@ describe("InMemoryViewport parent-key tree", () => {
     client.apply(vp.closeTreeNode("firm"));
     client.apply(vp.setConfig({ tree: { parentColumn: "parentId" } }));
     expect(client.keys).toEqual(["firm"]);
+  });
+});
+
+// A build without the tree feature ignores tree, as Scala Vuu does
+describe.skipIf(FEATURE_TREE)("InMemoryViewport without the tree feature", () => {
+  test("tree is ignored: the viewport is flat", () => {
+    const { vp } = createViewport();
+    expect(vp.size).toBe(6);
+    expect(vp.config.tree).toBeUndefined();
+  });
+
+  test("setConfig ignores tree", () => {
+    const { vp } = createViewport({ tree: undefined });
+    vp.setConfig({ tree: { parentColumn: "parentId" } });
+    expect(vp.size).toBe(6);
+    expect(vp.config.tree).toBeUndefined();
   });
 });

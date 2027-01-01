@@ -1,4 +1,8 @@
 import { defineConfig } from "@rslib/core";
+import { featureDefines } from "../../scripts/features";
+
+// Feature flags from VUU_FEATURES (default full): see scripts/features.ts
+const define = featureDefines();
 
 export default defineConfig({
   lib: [
@@ -12,6 +16,7 @@ export default defineConfig({
         },
       },
       source: {
+        define,
         entry: {
           index: "./src/index.ts",
           react: "./src/react.ts",

@@ -17,7 +17,7 @@ import {
   type ViewportEngine,
 } from "@heswell/vuu-viewport";
 import { ViewPortDef } from "../api/ViewPortDef";
-import { validateTree, type WithTree } from "./ViewportTree";
+import { requestedTree, validateTree, type WithTree } from "./ViewportTree";
 import { Column } from "../api/TableDef";
 import { DataTable, isDataTable } from "../core/table/InMemDataTable";
 import { ClientSessionId } from "../net/ClientConnectionCreator";
@@ -281,12 +281,8 @@ export class Viewport extends EventEmitter<ViewportEvents> {
     this.#outboundQ = outboundQ;
     this.#viewPortDef = viewPortDef;
     this.#table = table;
-    validateTree(
-      config.tree,
-      table.schema,
-      config.groupBy,
-      config.aggregations,
-    );
+    const tree = requestedTree(config.tree);
+    validateTree(tree, table.schema, config.groupBy, config.aggregations);
     const engineTable = table as unknown as Table;
     this.#engine = dataEngine.createViewport(engineTable, {
       id,
@@ -295,7 +291,7 @@ export class Viewport extends EventEmitter<ViewportEvents> {
       filterSpec: config.filterSpec,
       groupBy: config.groupBy,
       sort: config.sort,
-      tree: config.tree,
+      tree,
       range: config.range ?? range,
       onPendingChanges: () => markDirty(this),
       rowWriter: {
@@ -488,8 +484,9 @@ export class Viewport extends EventEmitter<ViewportEvents> {
     filterSpec,
     groupBy,
     sort,
-    tree,
+    tree: requested,
   }: WithTree<Partial<Omit<VuuViewportChangeRequest, "viewPortId" | "type">>>) {
+    const tree = requestedTree(requested);
     validateTree(tree, this.#table.schema, groupBy, aggregations);
     const batch = this.post(
       this.#engine.setConfig({

@@ -17,6 +17,7 @@ import {
   VuuWebSocketOptions,
 } from "../src";
 import { CoreServerApiHandler } from "../src/core/CoreServerApiHandler";
+import { FEATURE_VIEWPORT_EXPORT } from "../src/features";
 import type { DataTable } from "../src/core/table/InMemDataTable";
 import type { ProviderContainer } from "../src/provider/ProviderContainer";
 import { OutboundRowPublishQueue } from "../src/util/PublishQueue";
@@ -123,7 +124,7 @@ const lines = async (response: Response) =>
     .split("\n")
     .map((line) => JSON.parse(line));
 
-describe("viewport export", () => {
+describe.skipIf(!FEATURE_VIEWPORT_EXPORT)("viewport export", () => {
   test("streams the viewport's sorted, filtered rows, not just its range", async () => {
     const { exportRpc, fetchExport } = await setup({
       filterSpec: { filter: 'ric = "AAA.L"' },
@@ -207,3 +208,17 @@ describe("viewport export", () => {
     expect((await exportRpc()).errorMessage).toContain("too many exports");
   });
 });
+
+// A build without viewport export behaves as Scala Vuu, which has no
+// EXPORT_VIEWPORT: the viewport's service gets it, as any other rpc
+describe.skipIf(FEATURE_VIEWPORT_EXPORT)(
+  "without the viewport export feature",
+  () => {
+    test("EXPORT_VIEWPORT is an unknown rpc", async () => {
+      const { exportRpc } = await setup();
+      const result = await exportRpc();
+      expect(result.type).toBe("ERROR_RESULT");
+      expect(result.data).toBeUndefined();
+    });
+  },
+);

@@ -31,7 +31,7 @@ import type {
   VuuViewportRangeResponse,
   VuuViewportVisualLinksResponse,
 } from "@vuu-ui/vuu-protocol-types";
-import type { WithTree } from "../viewport/ViewportTree";
+import { requestedTree, type WithTree } from "../viewport/ViewportTree";
 import { RowUpdate } from "./row/RowUpdate";
 import type { LoginSuccessOptions } from "./LoginSuccess";
 
@@ -133,7 +133,7 @@ export const CreateViewPortSuccess = (
   range: msg.range,
   sort: msg.sort,
   table,
-  ...(msg.tree && { tree: msg.tree }),
+  ...(requestedTree(msg.tree) && { tree: msg.tree }),
   type: "CREATE_VP_SUCCESS",
   viewPortId,
 });
@@ -147,7 +147,7 @@ export const ChangeViewPortSuccess = (
   filterSpec: msg.filterSpec,
   groupBy: msg.groupBy,
   sort: msg.sort,
-  ...(msg.tree && { tree: msg.tree }),
+  ...(requestedTree(msg.tree) && { tree: msg.tree }),
   type: "CHANGE_VP_SUCCESS",
   viewPortId,
 });
