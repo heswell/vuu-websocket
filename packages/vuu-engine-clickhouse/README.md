@@ -4,8 +4,8 @@ A Vuu data engine for virtualized tables held in ClickHouse. See
 [docs/design/clickhouse-engine.md](../../docs/design/clickhouse-engine.md).
 
 Work in progress. The package holds the SQL layer (step 1 of the design's
-work breakdown) and the gateway that runs it (step 2). The SQL layer is pure,
-with no I/O:
+work breakdown), the gateway that runs it (step 2) and the viewport engine
+(step 3). The SQL layer is pure, with no I/O:
 
 | Export                            | Use                                                                                                 |
 | --------------------------------- | --------------------------------------------------------------------------------------------------- |
@@ -69,6 +69,31 @@ const rows = await gateway.query(pageStatement(request, mapping), {
 The gateway limits how many queries run at once, cancels a query on the
 server when its signal aborts, and always runs read-only with 64-bit integers
 quoted. See the design doc, §5.4.
+
+## Viewport engine
+
+`ClickHouseDataEngine` is the `DataEngine` of one virtualized table. Its
+viewports, `ClickHouseViewportEngine`, implement `ViewportEngine`: each holds
+a window of rows around the client's range (the range plus `prefetch` rows
+either side) and fetches a new one when the range nears its edge, when the
+filter, sort or columns change, and every `refreshRateMs`. The methods stay
+synchronous; fetched rows reach the host through `onPendingChanges` and
+`flush()`, which sends only the rows that changed.
+
+```ts
+const engine = new ClickHouseDataEngine(gateway, mapping, {
+  prefetch: 100,
+  refreshRateMs: 1000,
+});
+const viewport = engine.createViewport(table, {
+  id: "vp-1",
+  columns: ["ccy", "price"],
+  range: { from: 0, to: 50 },
+  onPendingChanges: () => queueMicrotask(() => publish(viewport.flush())),
+});
+```
+
+Not wired into the server yet (step 4). See the design doc, §5.2 and §6.
 
 ## Integration tests
 

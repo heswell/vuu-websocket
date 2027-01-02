@@ -13,11 +13,18 @@
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { createClient, type ClickHouseClient } from "@clickhouse/client";
 import { Table, type TableSchema, type VuuDataRow } from "@heswell/vuu-table";
-import { InMemoryViewport } from "@heswell/vuu-viewport";
-import type { VuuSort } from "@vuu-ui/vuu-protocol-types";
 import {
+  InMemoryViewport,
+  toProtocolValue,
+  type ViewportRow,
+} from "@heswell/vuu-viewport";
+import type { VuuSort } from "@vuu-ui/vuu-protocol-types";
+import { ClickHouseGateway } from "../src/gateway.ts";
+import {
+  ClickHouseViewportEngine,
   countStatement,
   createTableMapping,
+  decoderFor,
   pageStatement,
   type Statement,
 } from "../src/index.ts";
@@ -296,7 +303,7 @@ describe.skipIf(!url)("generated SQL against ClickHouse", () => {
     });
   }
 
-  it("selects values in the form a Vuu row holds them", async () => {
+  it("decodes values to the form the in-memory engine sends", async () => {
     const columns = schema.columns.map(({ name }) => name);
     const rows = await run(
       pageStatement({ columns, offset: 0, limit: ROW_COUNT }, mapping),
@@ -305,22 +312,92 @@ describe.skipIf(!url)("generated SQL against ClickHouse", () => {
     expect(rows.length).toBe(ROW_COUNT);
     rows.forEach((row, i) => {
       const vuuRow = expected[i];
-      const actual = row.slice(0, columns.length).map((value, c) => {
-        const type = schema.columns[c].serverDataType;
-        // 64-bit integers are quoted in JSON output; decoding them is step 3
-        if (
-          type === "long" ||
-          type === "epochtimestamp" ||
-          type === "scaleddecimal2"
-        ) {
-          return typeof vuuRow[c] === "bigint"
-            ? BigInt(value as string)
-            : Number(value);
-        }
-        return value;
-      });
-      expect(actual).toEqual(vuuRow);
+      const actual = row
+        .slice(0, columns.length)
+        .map((value, c) => decoderFor(mapping.columns.get(columns[c])!)(value));
+      expect(actual).toEqual(vuuRow.map(toProtocolValue));
       expect(row[columns.length]).toBe(vuuRow[0]);
     });
+  });
+
+  describe("ClickHouseViewportEngine", () => {
+    let gateway: ClickHouseGateway;
+    const columns = schema.columns.map(({ name }) => name);
+
+    beforeAll(() => {
+      gateway = new ClickHouseGateway({
+        client: {
+          url,
+          username: process.env.CLICKHOUSE_USER ?? "default",
+          password: process.env.CLICKHOUSE_PASSWORD ?? "",
+        },
+      });
+    });
+
+    afterAll(() => gateway?.close());
+
+    /** resolves when the engine next has rows to flush */
+    const createEngine = (filter: string, sort: VuuSort) => {
+      let signal: () => void = () => {};
+      const engine = new ClickHouseViewportEngine(gateway, mapping, table, {
+        id: "vp",
+        columns,
+        filterSpec: { filter },
+        sort,
+        range: { from: 0, to: 40 },
+        prefetch: 30,
+        refreshRateMs: 0,
+        onPendingChanges: () => signal(),
+      });
+      const next = () =>
+        new Promise<void>((resolve) => {
+          signal = resolve;
+        });
+      return { engine, next };
+    };
+
+    const rowsOf = (batch: { rows: ViewportRow[] }) => batch.rows;
+
+    for (const filter of FILTERS.slice(0, 12)) {
+      it(`sends the rows the in-memory engine sends: ${filter || "(no filter)"}`, async () => {
+        for (const sort of SORTS.slice(0, 5)) {
+          const viewport = new InMemoryViewport(table, {
+            id: "vp",
+            columns,
+            filterSpec: { filter },
+            sort,
+            range: { from: 0, to: 40 },
+          });
+          const { engine, next } = createEngine(filter, sort);
+          const context = `${filter} | ${JSON.stringify(sort.sortDefs)}`;
+          await next();
+          const first = engine.flush();
+          const expected = viewport.getCurrentRange();
+          expect({ context, size: first.size }).toEqual({
+            context,
+            size: expected.size,
+          });
+          expect({ context, rows: rowsOf(first) }).toEqual({
+            context,
+            rows: rowsOf(expected),
+          });
+
+          // scroll beyond the window: the rows arrive after a fetch
+          const range = { from: 200, to: 230 };
+          const expectedScroll = viewport.setRange(range);
+          const pending = next();
+          engine.setRange(range);
+          if (expected.size > range.from) {
+            await pending;
+            expect({ context, rows: rowsOf(engine.flush()) }).toEqual({
+              context,
+              rows: rowsOf(expectedScroll),
+            });
+          }
+          engine.destroy();
+          viewport.destroy();
+        }
+      });
+    }
   });
 });

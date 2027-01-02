@@ -218,6 +218,44 @@ This implements `ViewportEngine`. Its state:
 | selection state              | §10                                                                                          |
 | `#timer`                     | the periodic refresh                                                                         |
 
+Implemented in `packages/vuu-engine-clickhouse/src/ClickHouseViewportEngine.ts`,
+with `ClickHouseDataEngine` (§5.1) in the same module. Where it settles
+details this document left open, or differs from it:
+
+- **Options.** `ClickHouseViewportOptions` extends `ViewportOptions` with
+  `permission` (the permission filter as a `Filter` AST), `prefetch`
+  (default 100 rows either side of the range), `refreshRateMs` (default
+  1000; `0` turns refresh off), `onFetchError(err, failuresInARow)` and
+  `timers` (a clock, replaced in tests). `ClickHouseDataEngine` takes the
+  shared settings once and passes them to each viewport.
+- **Coalescing.** Triggers schedule the fetch on a microtask, so a
+  `CHANGE_VP` and the `CHANGE_VP_RANGE` that follows it in the same tick cost
+  one fetch, not two.
+- **Columns.** A change of columns starts a new generation, like a change of
+  sort or filter. A column the mapping does not know is sent as `null`, as
+  the in-memory engine does, instead of failing the query.
+- **Decoding** (§8) is in `src/decode.ts`: one converter per column, chosen
+  from its kind.
+- **Permissions.** `setPermissionFilterSpec(filter)` is the engine method of
+  §9.3. A `RowPredicate`, from `permissionFilter` or `setPermissionFilter`,
+  cannot be pushed down, so it **fails closed**: no query is sent, the size
+  is 0 and an error is logged. Wiring `Viewport` to pass the AST is step 6.
+- **Disable.** `setEnabled(false)` stops refreshes, `setEnabled(true)`
+  refreshes at once. `Viewport` does not call it yet (step 4).
+- **Unsupported.** `groupBy`, `aggregations` and `tree` are ignored with a
+  warning, and `config` reports them empty, until step 5 rejects them.
+  `selectAll()` leaves the selection unchanged with a warning (§10.2).
+  `selectRowRange` across more than the window selects only its two ends,
+  until step 7. `rowIndexAt` is always `-1`, and `getRowKeys()` returns the
+  window's keys only.
+- **Errors.** A failed fetch aborts the other statement of the pair, keeps
+  the last window and retries after 1s, 2s, 4s… up to 30s. Refreshes are
+  skipped while a retry is due. The user notification after three failures
+  (§11) is left to the host, through `onFetchError`.
+- **Not checked yet**: how vuu-ui shows rows of a range that arrive after
+  `CHANGE_VP_RANGE_SUCCESS` (§6.4). That needs the engine behind a real
+  server, from step 4.
+
 ### 5.3 `SqlBuilder`
 
 This is a pure module with no I/O, so it is easy to unit test. It turns:

@@ -47,3 +47,15 @@ export {
   type FakeQueryState,
   type FakeResponder,
 } from "./FakeSqlBackend.ts";
+export { decoderFor, type CellValue, type Decoder } from "./decode.ts";
+export {
+  ClickHouseDataEngine,
+  ClickHouseViewportEngine,
+  DEFAULT_PREFETCH,
+  DEFAULT_REFRESH_RATE_MS,
+  MAX_RETRY_MS,
+  MIN_RETRY_MS,
+  type ClickHouseEngineSettings,
+  type ClickHouseViewportOptions,
+  type EngineTimers,
+} from "./ClickHouseViewportEngine.ts";
