@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798834937924,
+  "lastUpdate": 1798889371037,
   "repoUrl": "https://github.com/heswell/vuu-websocket",
   "entries": {
     "Vuu performance": [
@@ -26486,6 +26486,708 @@ window.BENCHMARK_DATA = {
             "value": 13.522957000001043,
             "unit": "ms",
             "extra": "Delete random rows and insert new ones, on a view sorted on price. Median of 5 runs.\nNode v24.16.0, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nhttps://github.com/heswell/vuu-websocket/actions/runs/53193536294"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "steve@heswell.com",
+            "name": "heswell",
+            "username": "heswell"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "a8184d3aba52dcc786fb75c331ecb2d1a55d487f",
+          "message": "Merge pull request #131 from heswell/perf/engine-microtask-updates\n\nEngineDataSource: send rows for a config change on a microtask",
+          "timestamp": "2027-01-02T11:23:25Z",
+          "tree_id": "a169a6882a2519ba5e34b98d2fc4c7c53b599ac4",
+          "url": "https://github.com/heswell/vuu-websocket/commit/a8184d3aba52dcc786fb75c331ecb2d1a55d487f"
+        },
+        "date": 1798889370585,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "publisher.snapshot.time",
+            "value": 145.3,
+            "unit": "ms",
+            "extra": "time to receive a 200000 row snapshot\nBun 1.3.14, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nTiming samples: 5 where supported\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "publisher.snapshot.messages",
+            "value": 201,
+            "unit": "msgs",
+            "extra": "websocket messages for the snapshot\nBun 1.3.14, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nTiming samples: 5 where supported\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "publisher.snapshot.bytesPerRow",
+            "value": 64.4,
+            "unit": "B",
+            "extra": "snapshot bytes per row\nBun 1.3.14, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nTiming samples: 5 where supported\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "subscription.replicate.time",
+            "value": 237.4,
+            "unit": "ms",
+            "extra": "time to replicate 200000 rows into a local table\nBun 1.3.14, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nTiming samples: 5 where supported\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "publisher.ingest.timePer100k",
+            "value": 35.3,
+            "unit": "ms",
+            "extra": "table mutation cost with a live subscriber\nBun 1.3.14, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nTiming samples: 5 where supported\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "publisher.flush.time",
+            "value": 7.4,
+            "unit": "ms",
+            "extra": "flush (serialize + send) after 200000 updates\nBun 1.3.14, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nTiming samples: 5 where supported\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "publisher.updates.rowsSent",
+            "value": 20000,
+            "unit": "rows",
+            "extra": "rows sent for 200000 updates to 20000 rows\nBun 1.3.14, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nTiming samples: 5 where supported\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "publisher.updates.bytesPerRow",
+            "value": 73.6,
+            "unit": "B",
+            "extra": "live update bytes per row\nBun 1.3.14, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nTiming samples: 5 where supported\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "publisher.fanout.flushTime",
+            "value": 6.9,
+            "unit": "ms",
+            "extra": "flush 20000 updated rows to 50 subscribers\nBun 1.3.14, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nTiming samples: 5 where supported\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "publisher.fanout.serializations",
+            "value": 4,
+            "unit": "msgs",
+            "extra": "distinct messages serialized for the fan out\nBun 1.3.14, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nTiming samples: 5 where supported\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "publisher.idle.ingestTimePer100k",
+            "value": 25.8,
+            "unit": "ms",
+            "extra": "table mutation cost with no subscribers\nBun 1.3.14, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nTiming samples: 5 where supported\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "publisher.idle.backlogRows",
+            "value": 0,
+            "unit": "rows",
+            "extra": "update rows replayed to a late subscriber\nBun 1.3.14, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nTiming samples: 5 where supported\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "compressed.refdata.snapshot.time",
+            "value": 670.6,
+            "unit": "ms",
+            "extra": "time to receive the compressed instruments snapshot\nBun 1.3.14, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nTiming samples: 5 where supported\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "compressed.refdata.snapshot.wireBytesPerRow",
+            "value": 14.1,
+            "unit": "B",
+            "extra": "compressed instruments snapshot wire bytes per row\nBun 1.3.14, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nTiming samples: 5 where supported\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "compressed.prices.snapshot.wireBytesPerRow",
+            "value": 18.7,
+            "unit": "B",
+            "extra": "compressed prices snapshot wire bytes per row\nBun 1.3.14, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nTiming samples: 5 where supported\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "compressed.prices.flush.time",
+            "value": 25.9,
+            "unit": "ms",
+            "extra": "flush 10000 price updates with compression\nBun 1.3.14, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nTiming samples: 5 where supported\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "compressed.prices.updates.wireBytesPerRow",
+            "value": 20.7,
+            "unit": "B",
+            "extra": "compressed live price update wire bytes per row\nBun 1.3.14, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nTiming samples: 5 where supported\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "refdata.load.time",
+            "value": 552.5,
+            "unit": "ms",
+            "extra": "load 228488 instruments from ndjson\nBun 1.3.14, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nTiming samples: 5 where supported\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "refdata.snapshot.time",
+            "value": 227.8,
+            "unit": "ms",
+            "extra": "time to receive the instruments snapshot\nBun 1.3.14, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nTiming samples: 5 where supported\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "refdata.snapshot.messages",
+            "value": 230,
+            "unit": "msgs",
+            "extra": "websocket messages for the instruments snapshot\nBun 1.3.14, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nTiming samples: 5 where supported\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "refdata.snapshot.bytesPerRow",
+            "value": 98,
+            "unit": "B",
+            "extra": "instruments snapshot bytes per row\nBun 1.3.14, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nTiming samples: 5 where supported\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "prices.startToSnapshot.time",
+            "value": 576.6,
+            "unit": "ms",
+            "extra": "price service start to subscriber holding the full prices snapshot\nBun 1.3.14, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nTiming samples: 5 where supported\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "prices.snapshot.bytesPerRow",
+            "value": 69.7,
+            "unit": "B",
+            "extra": "prices snapshot bytes per row\nBun 1.3.14, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nTiming samples: 5 where supported\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "prices.generate.time",
+            "value": 60.7,
+            "unit": "ms",
+            "extra": "generate 100000 price updates\nBun 1.3.14, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nTiming samples: 5 where supported\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "prices.flush.time",
+            "value": 42.4,
+            "unit": "ms",
+            "extra": "flush after 100000 price updates\nBun 1.3.14, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nTiming samples: 5 where supported\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "prices.updates.bytesPerRow",
+            "value": 70.6,
+            "unit": "B",
+            "extra": "live price update bytes per row\nBun 1.3.14, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nTiming samples: 5 where supported\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "orders.startToSnapshot.time",
+            "value": 254,
+            "unit": "ms",
+            "extra": "orders service start to subscriber holding 10000 orders\nBun 1.3.14, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nTiming samples: 5 where supported\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "orders.snapshot.bytesPerRow",
+            "value": 173.4,
+            "unit": "B",
+            "extra": "orders snapshot bytes per row\nBun 1.3.14, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nTiming samples: 5 where supported\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "orders.create.time",
+            "value": 12.6,
+            "unit": "ms",
+            "extra": "create 10000 orders\nBun 1.3.14, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nTiming samples: 5 where supported\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "outbound.100000.tick 100 in-viewport rows, 1 flush per send (x100).time",
+            "value": 8.372605000000021,
+            "unit": "ms",
+            "extra": "tick 100 in-viewport rows, 1 flush per send (x100), 100000 table rows, 5 iterations (+1 warmup)\nBun 1.3.14, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nTiming samples: 5 where supported\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "outbound.100000.tick 100 in-viewport rows, 1 flush per send (x100).messages",
+            "value": 100,
+            "unit": "msgs",
+            "extra": "tick 100 in-viewport rows, 1 flush per send (x100), 100000 table rows, 5 iterations (+1 warmup)\nBun 1.3.14, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nTiming samples: 5 where supported\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "outbound.100000.tick 100 in-viewport rows, 1 flush per send (x100).rows",
+            "value": 10000,
+            "unit": "rows",
+            "extra": "tick 100 in-viewport rows, 1 flush per send (x100), 100000 table rows, 5 iterations (+1 warmup)\nBun 1.3.14, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nTiming samples: 5 where supported\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "outbound.100000.tick 100 in-viewport rows, 1 flush per send (x100).bytes",
+            "value": 2832316,
+            "unit": "B",
+            "extra": "tick 100 in-viewport rows, 1 flush per send (x100), 100000 table rows, 5 iterations (+1 warmup)\nBun 1.3.14, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nTiming samples: 5 where supported\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "outbound.100000.tick 100 in-viewport rows, 10 flushes per send (x10).time",
+            "value": 2.197700999999995,
+            "unit": "ms",
+            "extra": "tick 100 in-viewport rows, 10 flushes per send (x10), 100000 table rows, 5 iterations (+1 warmup)\nBun 1.3.14, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nTiming samples: 5 where supported\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "outbound.100000.tick 100 in-viewport rows, 10 flushes per send (x10).messages",
+            "value": 10,
+            "unit": "msgs",
+            "extra": "tick 100 in-viewport rows, 10 flushes per send (x10), 100000 table rows, 5 iterations (+1 warmup)\nBun 1.3.14, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nTiming samples: 5 where supported\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "outbound.100000.tick 100 in-viewport rows, 10 flushes per send (x10).rows",
+            "value": 1000,
+            "unit": "rows",
+            "extra": "tick 100 in-viewport rows, 10 flushes per send (x10), 100000 table rows, 5 iterations (+1 warmup)\nBun 1.3.14, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nTiming samples: 5 where supported\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "outbound.100000.tick 100 in-viewport rows, 10 flushes per send (x10).bytes",
+            "value": 283209,
+            "unit": "B",
+            "extra": "tick 100 in-viewport rows, 10 flushes per send (x10), 100000 table rows, 5 iterations (+1 warmup)\nBun 1.3.14, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nTiming samples: 5 where supported\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "outbound.100000.20 sessions, tick 1000 random + 20 visible rows (x20).time",
+            "value": 30.161840000000097,
+            "unit": "ms",
+            "extra": "20 sessions, tick 1000 random + 20 visible rows (x20), 100000 table rows, 5 iterations (+1 warmup)\nBun 1.3.14, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nTiming samples: 5 where supported\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "outbound.100000.20 sessions, tick 1000 random + 20 visible rows (x20).messages",
+            "value": 400,
+            "unit": "msgs",
+            "extra": "20 sessions, tick 1000 random + 20 visible rows (x20), 100000 table rows, 5 iterations (+1 warmup)\nBun 1.3.14, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nTiming samples: 5 where supported\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "outbound.100000.20 sessions, tick 1000 random + 20 visible rows (x20).rows",
+            "value": 7620,
+            "unit": "rows",
+            "extra": "20 sessions, tick 1000 random + 20 visible rows (x20), 100000 table rows, 5 iterations (+1 warmup)\nBun 1.3.14, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nTiming samples: 5 where supported\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "outbound.100000.20 sessions, tick 1000 random + 20 visible rows (x20).bytes",
+            "value": 2211003,
+            "unit": "B",
+            "extra": "20 sessions, tick 1000 random + 20 visible rows (x20), 100000 table rows, 5 iterations (+1 warmup)\nBun 1.3.14, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nTiming samples: 5 where supported\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "outbound.100000.sorted by price, tick 1000 random rows (x20).time",
+            "value": 35.16300100000012,
+            "unit": "ms",
+            "extra": "sorted by price, tick 1000 random rows (x20), 100000 table rows, 5 iterations (+1 warmup)\nBun 1.3.14, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nTiming samples: 5 where supported\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "outbound.100000.sorted by price, tick 1000 random rows (x20).messages",
+            "value": 19,
+            "unit": "msgs",
+            "extra": "sorted by price, tick 1000 random rows (x20), 100000 table rows, 5 iterations (+1 warmup)\nBun 1.3.14, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nTiming samples: 5 where supported\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "outbound.100000.sorted by price, tick 1000 random rows (x20).rows",
+            "value": 1059,
+            "unit": "rows",
+            "extra": "sorted by price, tick 1000 random rows (x20), 100000 table rows, 5 iterations (+1 warmup)\nBun 1.3.14, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nTiming samples: 5 where supported\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "outbound.100000.sorted by price, tick 1000 random rows (x20).bytes",
+            "value": 302335,
+            "unit": "B",
+            "extra": "sorted by price, tick 1000 random rows (x20), 100000 table rows, 5 iterations (+1 warmup)\nBun 1.3.14, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nTiming samples: 5 where supported\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "outbound.100000.grouped by ccy,trader, tick 1000 random rows (x20).time",
+            "value": 5.21468700000014,
+            "unit": "ms",
+            "extra": "grouped by ccy,trader, tick 1000 random rows (x20), 100000 table rows, 5 iterations (+1 warmup)\nBun 1.3.14, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nTiming samples: 5 where supported\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "outbound.100000.grouped by ccy,trader, tick 1000 random rows (x20).messages",
+            "value": 0,
+            "unit": "msgs",
+            "extra": "grouped by ccy,trader, tick 1000 random rows (x20), 100000 table rows, 5 iterations (+1 warmup)\nBun 1.3.14, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nTiming samples: 5 where supported\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "outbound.100000.grouped by ccy,trader, tick 1000 random rows (x20).rows",
+            "value": 0,
+            "unit": "rows",
+            "extra": "grouped by ccy,trader, tick 1000 random rows (x20), 100000 table rows, 5 iterations (+1 warmup)\nBun 1.3.14, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nTiming samples: 5 where supported\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "outbound.100000.grouped by ccy,trader, tick 1000 random rows (x20).bytes",
+            "value": 0,
+            "unit": "B",
+            "extra": "grouped by ccy,trader, tick 1000 random rows (x20), 100000 table rows, 5 iterations (+1 warmup)\nBun 1.3.14, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nTiming samples: 5 where supported\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "outbound.100000.scroll 100-row window x100.time",
+            "value": 10.142037000000073,
+            "unit": "ms",
+            "extra": "scroll 100-row window x100, 100000 table rows, 5 iterations (+1 warmup)\nBun 1.3.14, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nTiming samples: 5 where supported\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "outbound.100000.scroll 100-row window x100.messages",
+            "value": 100,
+            "unit": "msgs",
+            "extra": "scroll 100-row window x100, 100000 table rows, 5 iterations (+1 warmup)\nBun 1.3.14, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nTiming samples: 5 where supported\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "outbound.100000.scroll 100-row window x100.rows",
+            "value": 10000,
+            "unit": "rows",
+            "extra": "scroll 100-row window x100, 100000 table rows, 5 iterations (+1 warmup)\nBun 1.3.14, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nTiming samples: 5 where supported\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "outbound.100000.scroll 100-row window x100.bytes",
+            "value": 2869381,
+            "unit": "B",
+            "extra": "scroll 100-row window x100, 100000 table rows, 5 iterations (+1 warmup)\nBun 1.3.14, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nTiming samples: 5 where supported\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "local.bench/datasource.bench.ts > create + subscribe (100000 rows) / legacy TickingArrayDataSource",
+            "value": 59.86677589999999,
+            "range": "27.39% RME",
+            "unit": "ms",
+            "extra": "Mean of 10 samples, Node v24.16.0\nlinux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "local.bench/datasource.bench.ts > create + subscribe (100000 rows) / engine ModuleDataSource",
+            "value": 20.6977708800001,
+            "range": "4.44% RME",
+            "unit": "ms",
+            "extra": "Mean of 25 samples, Node v24.16.0\nlinux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "local.bench/datasource.bench.ts > sort numeric column, toggle asc/desc (100000 rows) / legacy TickingArrayDataSource",
+            "value": 97.9101294,
+            "range": "21.58% RME",
+            "unit": "ms",
+            "extra": "Mean of 10 samples, Node v24.16.0\nlinux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "local.bench/datasource.bench.ts > sort numeric column, toggle asc/desc (100000 rows) / engine ModuleDataSource",
+            "value": 19.591292461538544,
+            "range": "6.21% RME",
+            "unit": "ms",
+            "extra": "Mean of 26 samples, Node v24.16.0\nlinux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "local.bench/datasource.bench.ts > sort two columns (100000 rows) / legacy TickingArrayDataSource",
+            "value": 89.08524789999993,
+            "range": "6.89% RME",
+            "unit": "ms",
+            "extra": "Mean of 10 samples, Node v24.16.0\nlinux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "local.bench/datasource.bench.ts > sort two columns (100000 rows) / engine ModuleDataSource",
+            "value": 30.040817000000008,
+            "range": "7.37% RME",
+            "unit": "ms",
+            "extra": "Mean of 17 samples, Node v24.16.0\nlinux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "local.bench/datasource.bench.ts > filter, alternating (100000 rows) / legacy TickingArrayDataSource",
+            "value": 7.653888196969699,
+            "range": "12.20% RME",
+            "unit": "ms",
+            "extra": "Mean of 66 samples, Node v24.16.0\nlinux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "local.bench/datasource.bench.ts > filter, alternating (100000 rows) / engine ModuleDataSource",
+            "value": 2.0084149357429646,
+            "range": "1.59% RME",
+            "unit": "ms",
+            "extra": "Mean of 249 samples, Node v24.16.0\nlinux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "local.bench/datasource.bench.ts > groupBy ccy, set/clear (100000 rows) / legacy TickingArrayDataSource",
+            "value": 2.0814269253111974,
+            "range": "14.10% RME",
+            "unit": "ms",
+            "extra": "Mean of 241 samples, Node v24.16.0\nlinux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "local.bench/datasource.bench.ts > groupBy ccy, set/clear (100000 rows) / engine ModuleDataSource",
+            "value": 2.13912222127658,
+            "range": "13.55% RME",
+            "unit": "ms",
+            "extra": "Mean of 235 samples, Node v24.16.0\nlinux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "local.bench/datasource.bench.ts > groupBy ccy + exchange, set/clear (100000 rows) / legacy TickingArrayDataSource",
+            "value": 3.727677600000054,
+            "range": "18.18% RME",
+            "unit": "ms",
+            "extra": "Mean of 135 samples, Node v24.16.0\nlinux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "local.bench/datasource.bench.ts > groupBy ccy + exchange, set/clear (100000 rows) / engine ModuleDataSource",
+            "value": 3.1452321886792687,
+            "range": "15.90% RME",
+            "unit": "ms",
+            "extra": "Mean of 159 samples, Node v24.16.0\nlinux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "local.bench/datasource.bench.ts > scroll, 100 range changes (100000 rows) / legacy TickingArrayDataSource",
+            "value": 1.1577546435186024,
+            "range": "3.68% RME",
+            "unit": "ms",
+            "extra": "Mean of 432 samples, Node v24.16.0\nlinux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "local.bench/datasource.bench.ts > scroll, 100 range changes (100000 rows) / engine ModuleDataSource",
+            "value": 0.8425931784513155,
+            "range": "3.20% RME",
+            "unit": "ms",
+            "extra": "Mean of 594 samples, Node v24.16.0\nlinux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "local.bench/datasource.bench.ts > ticks, 1000 updates to random rows (100000 rows) / legacy TickingArrayDataSource",
+            "value": 1599.0230509,
+            "range": "5.22% RME",
+            "unit": "ms",
+            "extra": "Mean of 10 samples, Node v24.16.0\nlinux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "local.bench/datasource.bench.ts > ticks, 1000 updates to random rows (100000 rows) / engine ModuleDataSource",
+            "value": 0.5662584133635375,
+            "range": "5.98% RME",
+            "unit": "ms",
+            "extra": "Mean of 883 samples, Node v24.16.0\nlinux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "local.bench/datasource.bench.ts > ticks, 1000 updates to rows in viewport (100000 rows) / legacy TickingArrayDataSource",
+            "value": 0.8869896436168759,
+            "range": "9.11% RME",
+            "unit": "ms",
+            "extra": "Mean of 564 samples, Node v24.16.0\nlinux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "local.bench/datasource.bench.ts > ticks, 1000 updates to rows in viewport (100000 rows) / engine ModuleDataSource",
+            "value": 0.12525925425856776,
+            "range": "3.12% RME",
+            "unit": "ms",
+            "extra": "Mean of 3992 samples, Node v24.16.0\nlinux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "local.bench/datasource.bench.ts > ticks, 1000 updates on sorted column (100000 rows) / legacy TickingArrayDataSource",
+            "value": 3207.8101183999993,
+            "range": "8.29% RME",
+            "unit": "ms",
+            "extra": "Mean of 10 samples, Node v24.16.0\nlinux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "local.bench/datasource.bench.ts > ticks, 1000 updates on sorted column (100000 rows) / engine ModuleDataSource",
+            "value": 3.019506662650278,
+            "range": "5.89% RME",
+            "unit": "ms",
+            "extra": "Mean of 166 samples, Node v24.16.0\nlinux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "local.bench/datasource.bench.ts > ticks, 1000 updates on filtered column (100000 rows) / legacy TickingArrayDataSource",
+            "value": 2101.622178600001,
+            "range": "8.36% RME",
+            "unit": "ms",
+            "extra": "Mean of 10 samples, Node v24.16.0\nlinux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "local.bench/datasource.bench.ts > ticks, 1000 updates on filtered column (100000 rows) / engine ModuleDataSource",
+            "value": 0.9233114852396179,
+            "range": "5.75% RME",
+            "unit": "ms",
+            "extra": "Mean of 542 samples, Node v24.16.0\nlinux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "local.bench/datasource.bench.ts > ticks, 1000 updates while grouped (100000 rows) / legacy TickingArrayDataSource",
+            "value": 1633.4523683000007,
+            "range": "5.65% RME",
+            "unit": "ms",
+            "extra": "Mean of 10 samples, Node v24.16.0\nlinux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "local.bench/datasource.bench.ts > ticks, 1000 updates while grouped (100000 rows) / engine ModuleDataSource",
+            "value": 0.6035595259346437,
+            "range": "10.99% RME",
+            "unit": "ms",
+            "extra": "Mean of 829 samples, Node v24.16.0\nlinux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "local.bench/datasource.bench.ts > churn, 500 deletes + 500 inserts (100000 rows) / legacy TickingArrayDataSource",
+            "value": 1843.052922700005,
+            "range": "1.45% RME",
+            "unit": "ms",
+            "extra": "Mean of 10 samples, Node v24.16.0\nlinux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "local.bench/datasource.bench.ts > churn, 500 deletes + 500 inserts (100000 rows) / engine ModuleDataSource",
+            "value": 1.1550680069288741,
+            "range": "11.46% RME",
+            "unit": "ms",
+            "extra": "Mean of 433 samples, Node v24.16.0\nlinux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "local.bench/datasource.bench.ts > churn on sorted view, 500 deletes + 500 inserts (100000 rows) / legacy TickingArrayDataSource",
+            "value": 2860.7855133000035,
+            "range": "2.01% RME",
+            "unit": "ms",
+            "extra": "Mean of 10 samples, Node v24.16.0\nlinux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "local.bench/datasource.bench.ts > churn on sorted view, 500 deletes + 500 inserts (100000 rows) / engine ModuleDataSource",
+            "value": 2.534664353535533,
+            "range": "10.05% RME",
+            "unit": "ms",
+            "extra": "Mean of 198 samples, Node v24.16.0\nlinux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "local.bench/datasource.bench.ts > aggregations on ccy groups, switch sets (100000 rows) / legacy TickingArrayDataSource",
+            "value": 2.5132309800000803,
+            "range": "16.52% RME",
+            "unit": "ms",
+            "extra": "Mean of 200 samples, Node v24.16.0\nlinux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "local.bench/datasource.bench.ts > aggregations on ccy groups, switch sets (100000 rows) / engine ModuleDataSource",
+            "value": 6.041396638555929,
+            "range": "7.54% RME",
+            "unit": "ms",
+            "extra": "Mean of 83 samples, Node v24.16.0\nlinux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "local.bench/datasource.bench.ts > groupBy ccy + exchange with aggregations, set/clear (100000 rows) / legacy TickingArrayDataSource",
+            "value": 3.5628449361672683,
+            "range": "16.83% RME",
+            "unit": "ms",
+            "extra": "Mean of 141 samples, Node v24.16.0\nlinux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "local.bench/datasource.bench.ts > groupBy ccy + exchange with aggregations, set/clear (100000 rows) / engine ModuleDataSource",
+            "value": 4.517202396395717,
+            "range": "19.24% RME",
+            "unit": "ms",
+            "extra": "Mean of 111 samples, Node v24.16.0\nlinux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "local.bench/datasource.bench.ts > expand/collapse one ccy group (100000 rows) / legacy TickingArrayDataSource",
+            "value": 1906.8629427000008,
+            "range": "75.37% RME",
+            "unit": "ms",
+            "extra": "Mean of 10 samples, Node v24.16.0\nlinux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "local.bench/datasource.bench.ts > expand/collapse one ccy group (100000 rows) / engine ModuleDataSource",
+            "value": 0.04611930462047124,
+            "range": "4.11% RME",
+            "unit": "ms",
+            "extra": "Mean of 10843 samples, Node v24.16.0\nlinux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "local.bench/datasource.bench.ts > ticks, 1000 updates while grouped, aggregated and expanded (100000 rows) / legacy TickingArrayDataSource",
+            "value": 1645.3111436999868,
+            "range": "5.61% RME",
+            "unit": "ms",
+            "extra": "Mean of 10 samples, Node v24.16.0\nlinux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "local.bench/datasource.bench.ts > ticks, 1000 updates while grouped, aggregated and expanded (100000 rows) / engine ModuleDataSource",
+            "value": 0.7922460110747562,
+            "range": "9.03% RME",
+            "unit": "ms",
+            "extra": "Mean of 632 samples, Node v24.16.0\nlinux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "local-scale.heap: source row arrays (1000000 rows)",
+            "value": 182.18134307861328,
+            "unit": "MB",
+            "extra": "The generated row arrays alone, before any table is built (context for the table figure)\nNode v24.16.0, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "local-scale.heap: table (1000000 rows)",
+            "value": 222.47425842285156,
+            "unit": "MB",
+            "extra": "An engine Table holding every row, with its key index (the source array released)\nNode v24.16.0, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "local-scale.heap: sorted data source (1000000 rows)",
+            "value": 0.1981658935546875,
+            "unit": "MB",
+            "extra": "A subscribed data source sorted on price, over the shared table\nNode v24.16.0, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "local-scale.heap: grouped data source (1000000 rows)",
+            "value": 16.07232666015625,
+            "unit": "MB",
+            "extra": "A subscribed data source grouped by ccy + exchange, with four aggregations and every ccy group expanded\nNode v24.16.0, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "local-scale.build table (1000000 rows)",
+            "value": 340.8963100000001,
+            "unit": "ms",
+            "extra": "Create an engine Table from pre-generated row arrays. Median of 5 runs.\nNode v24.16.0, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "local-scale.create + subscribe (1000000 rows)",
+            "value": 10.037666999999601,
+            "unit": "ms",
+            "extra": "Create a ModuleDataSource over the table and subscribe a 50 row viewport. Median of 5 runs.\nNode v24.16.0, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "local-scale.sort numeric column, toggle asc/desc (1000000 rows)",
+            "value": 289.66840799999954,
+            "unit": "ms",
+            "extra": "Sort on price, alternating ascending and descending. Median of 5 runs.\nNode v24.16.0, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "local-scale.sort two columns (1000000 rows)",
+            "value": 526.5693190000002,
+            "unit": "ms",
+            "extra": "Sort on ccy then qty, alternating the qty direction. Median of 5 runs.\nNode v24.16.0, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "local-scale.filter, alternating (1000000 rows)",
+            "value": 22.248665000000983,
+            "unit": "ms",
+            "extra": "Alternate between two filters. Median of 5 runs.\nNode v24.16.0, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "local-scale.groupBy ccy (1000000 rows)",
+            "value": 54.87416999999914,
+            "unit": "ms",
+            "extra": "Group by ccy (cleared, untimed, before each run). Median of 5 runs.\nNode v24.16.0, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "local-scale.groupBy ccy + exchange with aggregations (1000000 rows)",
+            "value": 99.81466999999975,
+            "unit": "ms",
+            "extra": "Group by ccy and exchange with four aggregations set (cleared, untimed, before each run). Median of 5 runs.\nNode v24.16.0, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "local-scale.aggregations on ccy groups, switch sets (1000000 rows)",
+            "value": 72.7290490000014,
+            "unit": "ms",
+            "extra": "Switch between two aggregation sets on a data source grouped by ccy. Median of 5 runs.\nNode v24.16.0, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "local-scale.expand/collapse one ccy group (1000000 rows)",
+            "value": 3.1868720000002213,
+            "unit": "ms",
+            "extra": "Open the first ccy group, then close it. Median of 5 runs.\nNode v24.16.0, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "local-scale.expand all ccy + exchange groups, then collapse all (1000000 rows)",
+            "value": 879.7519850000008,
+            "unit": "ms",
+            "extra": "Open all 8 ccy groups and the 48 exchange groups within them, then close them all. Median of 5 runs.\nNode v24.16.0, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "local-scale.scroll, 100 range changes (1000000 rows)",
+            "value": 1.3135130000009667,
+            "unit": "ms",
+            "extra": "Move a 50 row viewport through the table in 100 steps. Median of 5 runs.\nNode v24.16.0, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "local-scale.ticks, 1000 updates on sorted column (1000000 rows)",
+            "value": 16.760113000000274,
+            "unit": "ms",
+            "extra": "1000 price updates to random rows of a view sorted on price. Median of 5 runs.\nNode v24.16.0, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "local-scale.ticks, 1000 updates while grouped, aggregated and expanded (1000000 rows)",
+            "value": 2.0563169999986712,
+            "unit": "ms",
+            "extra": "1000 price updates to random rows of a view grouped by ccy with aggregations and one group expanded. Median of 5 runs.\nNode v24.16.0, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
+          },
+          {
+            "name": "local-scale.churn on sorted view, 500 deletes + 500 inserts (1000000 rows)",
+            "value": 13.901165000002948,
+            "unit": "ms",
+            "extra": "Delete random rows and insert new ones, on a view sorted on price. Median of 5 runs.\nNode v24.16.0, linux-x64, INTEL(R) XEON(R) PLATINUM 8573C\nhttps://github.com/heswell/vuu-websocket/actions/runs/53290465059"
           }
         ]
       }
