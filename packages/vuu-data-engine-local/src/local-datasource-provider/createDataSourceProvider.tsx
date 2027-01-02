@@ -4,8 +4,7 @@ import type {
   SessionDataSourceOverrides,
   ServerAPI,
 } from "@vuu-ui/vuu-data-types";
-import { DataProvider as CoreDataProvider } from "@vuu-ui/core";
-import { DataProvider as LegacyDataProvider } from "@vuu-ui/vuu-utils";
+import { DataProvider } from "@vuu-ui/core";
 import type { ReactNode } from "react";
 import type { LocalEngine } from "../core/engine/LocalEngine";
 
@@ -15,9 +14,9 @@ const providers = new WeakMap<
 >();
 
 /**
- * Creates a Provider that installs both legacy and core data contexts,
- * backed by the VuuModules registered with `engine`. Modules are resolved
- * when used, so modules registered later are visible too.
+ * Creates a Provider that installs the @vuu-ui/core data context, backed
+ * by the VuuModules registered with `engine`. Modules are resolved when
+ * used, so modules registered later are visible too.
  */
 export const createDataSourceProvider = (engine: LocalEngine) => {
   const cached = providers.get(engine);
@@ -81,19 +80,13 @@ export const createDataSourceProvider = (engine: LocalEngine) => {
 
   const DataSourceProvider = ({ children }: { children: ReactNode }) => {
     return (
-      <LegacyDataProvider
+      <DataProvider
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         VuuDataSource={VuuDataSource as any}
         getServerAPI={getServerAPI}
       >
-        <CoreDataProvider
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          VuuDataSource={VuuDataSource as any}
-          getServerAPI={getServerAPI}
-        >
-          {children}
-        </CoreDataProvider>
-      </LegacyDataProvider>
+        {children}
+      </DataProvider>
     );
   };
 
