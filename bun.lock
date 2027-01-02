@@ -135,8 +135,10 @@
     "packages/vuu-engine-clickhouse": {
       "name": "@heswell/vuu-engine-clickhouse",
       "version": "0.1.0",
-      "devDependencies": {
+      "dependencies": {
         "@clickhouse/client": "^1.26.0",
+      },
+      "devDependencies": {
         "@heswell/vuu-table": "workspace:*",
         "@heswell/vuu-viewport": "workspace:*",
         "@vuu-ui/vuu-data-types": "5.0.0-alpha.2",

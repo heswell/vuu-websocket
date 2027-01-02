@@ -3,8 +3,9 @@
 A Vuu data engine for virtualized tables held in ClickHouse. See
 [docs/design/clickhouse-engine.md](../../docs/design/clickhouse-engine.md).
 
-Work in progress: this package so far holds only the SQL layer (step 1 of the
-design's work breakdown). It is pure, with no I/O and no ClickHouse client:
+Work in progress. The package holds the SQL layer (step 1 of the design's
+work breakdown) and the gateway that runs it (step 2). The SQL layer is pure,
+with no I/O:
 
 | Export                            | Use                                                                                                 |
 | --------------------------------- | --------------------------------------------------------------------------------------------------- |
@@ -45,3 +46,39 @@ const { sql, params } = pageStatement(
 
 Values never appear in SQL text; pass `params` to `@clickhouse/client` as
 `query_params`.
+
+## Running SQL
+
+`SqlBackend` is what the engine sends statements to. `ClickHouseGateway`,
+from the `./gateway` entry point, implements it over `@clickhouse/client`;
+`FakeSqlBackend` implements it for tests.
+
+```ts
+import { ClickHouseGateway } from "@heswell/vuu-engine-clickhouse/gateway";
+
+const gateway = new ClickHouseGateway({
+  client: { url, username, password },
+  maxConcurrentQueries: 8,
+});
+const rows = await gateway.query(pageStatement(request, mapping), {
+  signal: controller.signal,
+  tag: "vp-12-g3",
+});
+```
+
+The gateway limits how many queries run at once, cancels a query on the
+server when its signal aborts, and always runs read-only with 64-bit integers
+quoted. See the design doc, §5.4.
+
+## Integration tests
+
+Tests named `*.integration.test.ts` run against a real ClickHouse and are
+skipped unless `CLICKHOUSE_URL` is set:
+
+```bash
+docker run -d --name vuu-ch-test -p 18123:8123 -e CLICKHOUSE_USER=vuu -e CLICKHOUSE_PASSWORD=vuu-test clickhouse/clickhouse-server
+```
+
+```bash
+CLICKHOUSE_URL=http://localhost:18123 CLICKHOUSE_USER=vuu CLICKHOUSE_PASSWORD=vuu-test bun test
+```

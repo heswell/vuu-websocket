@@ -31,3 +31,19 @@ export {
   type PageRequest,
   type ViewportRestrictions,
 } from "./queries.ts";
+export {
+  abortError,
+  isAbortError,
+  SqlBackendClosedError,
+  SqlQueryError,
+  type SqlBackend,
+  type SqlQueryOptions,
+  type SqlSettings,
+} from "./backend.ts";
+export {
+  FakeQuery,
+  FakeSqlBackend,
+  flushPromises,
+  type FakeQueryState,
+  type FakeResponder,
+} from "./FakeSqlBackend.ts";
