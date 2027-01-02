@@ -10,7 +10,8 @@ import { filterNarrows, parseAndCompileFilter } from "./filter.ts";
 import { toProtocolValue, withIntegerAliases } from "./values.ts";
 import { aggValue, GroupTree, type GroupNode } from "./GroupTree.ts";
 import { ParentTree } from "./ParentTree.ts";
-import { FEATURE_TREE } from "./features.ts";
+import { FEATURE_PIVOT, FEATURE_TREE } from "./features.ts";
+import type { PivotColumn, PivotSlots, VuuPivot } from "./Pivot.ts";
 import {
   createComparator,
   NO_SORT,
@@ -54,6 +55,32 @@ const assertTreeConfig = (
     throw Error("[InMemoryViewport] tree cannot be combined with aggregations");
   }
 };
+
+const assertPivotConfig = (
+  pivot: VuuPivot | undefined,
+  groupBy: string[],
+  aggregations: unknown[],
+) => {
+  if (pivot === undefined) return;
+  if (pivot.pivotBy.length === 0) {
+    throw Error("[InMemoryViewport] pivot needs at least one pivotBy column");
+  }
+  if (groupBy.length === 0) {
+    throw Error("[InMemoryViewport] pivot needs groupBy");
+  }
+  if (aggregations.length === 0) {
+    throw Error("[InMemoryViewport] pivot needs aggregations");
+  }
+  for (const column of pivot.pivotBy) {
+    if (groupBy.includes(column)) {
+      throw Error(
+        `[InMemoryViewport] ${column} cannot be both a groupBy and a pivotBy column`,
+      );
+    }
+  }
+};
+
+const NO_PIVOT_COLUMNS: readonly PivotColumn[] = [];
 
 /**
  * Tree state of a parent-key tree row, compared with what was last sent so a
@@ -149,6 +176,10 @@ export class InMemoryViewport<R = ViewportRow>
   #parentTree: ParentTree | undefined;
   #treeDirty = false;
   #flattenDirty = false;
+  #maxPivotColumns: number | undefined;
+  /** the pivot, and its version, whose columns were last sent */
+  #sentPivot: PivotSlots | undefined;
+  #sentPivotVersion = -1;
 
   // selection. In select-all mode every row is selected except the keys in
   // #deselected, so rows that later enter the viewport are selected too.
@@ -190,11 +221,13 @@ export class InMemoryViewport<R = ViewportRow>
       groupBy = [],
       aggregations = [],
       tree,
+      pivot,
       range = NULL_RANGE,
       permissionFilter,
       baseFilterSpec = EMPTY_FILTER,
       onPendingChanges,
       rowWriter,
+      maxPivotColumns,
     }: ViewportOptions<R>,
   ) {
     this.#writer = rowWriter ?? (viewportRowWriter as unknown as RowWriter<R>);
@@ -204,7 +237,19 @@ export class InMemoryViewport<R = ViewportRow>
     // A build without the tree feature ignores tree, as Scala Vuu does
     if (!FEATURE_TREE) tree = undefined;
     assertTreeConfig(tree, groupBy, aggregations);
-    this.#config = { columns, sort, filterSpec, groupBy, aggregations, tree };
+    // A build without the pivot feature ignores pivot, as Scala Vuu does
+    if (!FEATURE_PIVOT) pivot = undefined;
+    assertPivotConfig(pivot, groupBy, aggregations);
+    this.#maxPivotColumns = maxPivotColumns;
+    this.#config = {
+      columns,
+      sort,
+      filterSpec,
+      groupBy,
+      aggregations,
+      tree,
+      pivot,
+    };
     this.#range = range;
     this.#onPendingChanges = onPendingChanges;
     this.#permissionFilter = permissionFilter;
@@ -225,7 +270,7 @@ export class InMemoryViewport<R = ViewportRow>
     }
     this.composePredicate();
     if (groupBy.length > 0) {
-      this.#tree = new GroupTree(table, groupBy, aggregations);
+      this.#tree = this.createGroupTree(groupBy, aggregations, pivot);
       this.#treeDirty = true;
     }
     this.bindColumns();
@@ -246,6 +291,35 @@ export class InMemoryViewport<R = ViewportRow>
 
   get range() {
     return this.#range;
+  }
+
+  get pivotColumns(): readonly PivotColumn[] {
+    if (!FEATURE_PIVOT || !this.#tree?.pivot) return NO_PIVOT_COLUMNS;
+    this.applyPending();
+    return this.#tree.pivotColumns;
+  }
+
+  get isPivotTruncated() {
+    if (!FEATURE_PIVOT) return false;
+    this.applyPending();
+    return this.#tree?.isPivotTruncated ?? false;
+  }
+
+  private createGroupTree(
+    groupBy: string[],
+    aggregations: ViewportConfig["aggregations"],
+    pivot: VuuPivot | undefined,
+    expanded?: Set<string>,
+  ) {
+    return new GroupTree(
+      this.table,
+      groupBy,
+      aggregations,
+      expanded,
+      FEATURE_PIVOT && pivot
+        ? { pivot, maxPivotColumns: this.#maxPivotColumns }
+        : undefined,
+    );
   }
 
   get size() {
@@ -388,9 +462,9 @@ export class InMemoryViewport<R = ViewportRow>
         if (inPlace) {
           this.#treeDirty = true;
         } else {
-          const { groupCols } = tree;
-          for (let i = 0; i < groupCols.length; i++) {
-            if (row[groupCols[i]] !== previous[groupCols[i]]) {
+          const { structuralCols } = tree;
+          for (let i = 0; i < structuralCols.length; i++) {
+            if (row[structuralCols[i]] !== previous[structuralCols[i]]) {
               this.#treeDirty = true;
               break;
             }
@@ -517,11 +591,13 @@ export class InMemoryViewport<R = ViewportRow>
     for (const key in config) {
       const value = config[key as keyof ViewportConfig];
       if (key === "tree" && !FEATURE_TREE) continue;
-      if (value !== undefined || key === "tree") {
+      if (key === "pivot" && !FEATURE_PIVOT) continue;
+      if (value !== undefined || key === "tree" || key === "pivot") {
         (next as unknown as Record<string, unknown>)[key] = value;
       }
     }
     assertTreeConfig(next.tree, next.groupBy, next.aggregations);
+    assertPivotConfig(next.pivot, next.groupBy, next.aggregations);
     const { columnMap } = this.table;
 
     const columnsChanged = !sameJSON(current.columns, next.columns);
@@ -532,6 +608,7 @@ export class InMemoryViewport<R = ViewportRow>
       current.aggregations,
       next.aggregations,
     );
+    const pivotChanged = !sameJSON(current.pivot, next.pivot);
     const treeChanged =
       current.tree?.parentColumn !== next.tree?.parentColumn ||
       (current.tree?.openDepth ?? 0) !== (next.tree?.openDepth ?? 0);
@@ -581,17 +658,17 @@ export class InMemoryViewport<R = ViewportRow>
       this.resortIndex();
     }
 
-    if (groupByChanged || aggregationsChanged) {
+    if (groupByChanged || aggregationsChanged || pivotChanged) {
       if (next.groupBy.length === 0) {
         this.#tree = undefined;
       } else {
         const expanded = groupByChanged
           ? new Set<string>()
           : this.#tree?.expanded;
-        this.#tree = new GroupTree(
-          this.table,
+        this.#tree = this.createGroupTree(
           next.groupBy,
           next.aggregations,
+          next.pivot,
           expanded,
         );
         this.#treeDirty = true;
@@ -607,7 +684,10 @@ export class InMemoryViewport<R = ViewportRow>
       this.bindColumns();
     }
 
+    if (filterChanged) this.#tree?.resetPivot();
+
     const structural =
+      pivotChanged ||
       columnsChanged ||
       filterChanged ||
       sortChanged ||
@@ -656,6 +736,7 @@ export class InMemoryViewport<R = ViewportRow>
       this.composePredicate();
       this.narrowIndex();
       if (this.#tree || this.#parentTree) this.#treeDirty = true;
+      this.#tree?.resetPivot();
       this.applyPending();
       return this.collect();
     }
@@ -670,6 +751,11 @@ export class InMemoryViewport<R = ViewportRow>
     }
     const tree = this.#tree;
     if (tree && !tree.expanded.has(treeKey)) {
+      if (FEATURE_PIVOT && tree.pivot) {
+        // a pivot's lowest groups are leaves
+        this.applyPending();
+        if (!tree.isExpandable(treeKey)) return this.flush();
+      }
       tree.expanded.add(treeKey);
       this.#flattenDirty = true;
     }
@@ -979,6 +1065,7 @@ export class InMemoryViewport<R = ViewportRow>
     this.composePredicate();
     this.rebuildIndex();
     if (this.#tree || this.#parentTree) this.#treeDirty = true;
+    this.#tree?.resetPivot();
     this.applyPending();
     return this.collect();
   }
@@ -1317,13 +1404,16 @@ export class InMemoryViewport<R = ViewportRow>
 
   private groupRowData(node: GroupNode, tree: GroupTree) {
     const bindings = this.#bindings;
+    const pivotCells = FEATURE_PIVOT && tree.pivot ? tree.pivotCells : [];
     const data: VuuRowDataItemType[] = new Array(
-      TREE_COLUMN_COUNT + bindings.length,
+      TREE_COLUMN_COUNT + bindings.length + pivotCells.length,
     );
+    // a pivot's lowest groups are leaves
+    const isLeaf = pivotCells.length > 0 && node.leaves !== null;
     data[0] = node.depth;
-    data[1] = tree.expanded.has(node.key);
+    data[1] = !isLeaf && tree.expanded.has(node.key);
     data[2] = node.key;
-    data[3] = false;
+    data[3] = isLeaf;
     data[4] = toProtocolValue(node.label);
     data[5] = node.childCount;
     for (let i = 0; i < bindings.length; i++) {
@@ -1338,6 +1428,13 @@ export class InMemoryViewport<R = ViewportRow>
       }
       data[TREE_COLUMN_COUNT + i] = value;
     }
+    const pivotOffset = TREE_COLUMN_COUNT + bindings.length;
+    for (let i = 0; i < pivotCells.length; i++) {
+      data[pivotOffset + i] = tree.pivotValue(
+        node,
+        pivotCells[i],
+      ) as VuuRowDataItemType;
+    }
     return data;
   }
 
@@ -1346,6 +1443,7 @@ export class InMemoryViewport<R = ViewportRow>
    * that have changed.
    */
   private collect(forceSize = false): ViewportBatch<R> {
+    const pivotColumns = FEATURE_PIVOT ? this.changedPivotColumns() : undefined;
     const size = this.size;
     const sizeChanged = forceSize || size !== this.#sentSize;
     this.#sentSize = size;
@@ -1356,7 +1454,9 @@ export class InMemoryViewport<R = ViewportRow>
     const writer = this.#writer;
     const header = this.#header;
     const dataOffset = writer.dataOffset;
-    const columnCount = this.#bindings.length;
+    const pivotCount =
+      FEATURE_PIVOT && this.#tree?.pivot ? this.#tree.pivotCells.length : 0;
+    const columnCount = this.#bindings.length + pivotCount;
     const treeColumnCount = writer.treeColumnsInData ? TREE_COLUMN_COUNT : 0;
     const tableRows = this.table.rows;
     const keyIdx = this.table.indexOfKeyField;
@@ -1500,7 +1600,7 @@ export class InMemoryViewport<R = ViewportRow>
             header.depth = data[0] as number;
             header.isExpanded = data[1] as boolean;
             header.treeKey = key;
-            header.isLeaf = false;
+            header.isLeaf = data[3] as boolean;
             header.label = data[4];
             header.childCount = data[5] as number;
             const out = writer.create(header, treeColumnCount + columnCount);
@@ -1522,7 +1622,27 @@ export class InMemoryViewport<R = ViewportRow>
       sentTreeState[slot] = -1;
     }
     forceDirty.clear();
-    return { size, sizeChanged, rows };
+    return pivotColumns
+      ? { size, sizeChanged, rows, pivotColumns }
+      : { size, sizeChanged, rows };
+  }
+
+  /**
+   * The pivot columns if they have changed since last sent, undefined if
+   * not. A change resets the snapshot, so every row in range is sent with
+   * the new columns.
+   */
+  private changedPivotColumns(): readonly PivotColumn[] | undefined {
+    const pivot = this.#tree?.pivot;
+    if (pivot === this.#sentPivot) {
+      if (pivot === undefined || pivot.version === this.#sentPivotVersion) {
+        return undefined;
+      }
+    }
+    this.#sentPivot = pivot;
+    this.#sentPivotVersion = pivot?.version ?? -1;
+    this.resetSnapshot();
+    return pivot ? this.#tree!.pivotColumns : NO_PIVOT_COLUMNS;
   }
 }
 

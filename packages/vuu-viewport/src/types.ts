@@ -1,4 +1,5 @@
 import type { RowSource, VuuDataRow } from "@heswell/vuu-table";
+import type { PivotColumn, VuuPivot } from "./Pivot.ts";
 import type {
   VuuAggregation,
   VuuFilter,
@@ -35,6 +36,11 @@ export interface ViewportConfig {
    * tree present with the value undefined removes the tree.
    */
   tree?: VuuTree;
+  /**
+   * Pivot, which needs groupBy and aggregations. In setConfig, pivot
+   * present with the value undefined removes the pivot.
+   */
+  pivot?: VuuPivot;
 }
 
 export interface ViewportOptions<
@@ -61,6 +67,11 @@ export interface ViewportOptions<
    * Defaults to viewportRowWriter.
    */
   rowWriter?: RowWriter<R>;
+  /**
+   * Most pivot columns, over all measures. Pivot values past it are left
+   * out and isPivotTruncated is true. Default 100.
+   */
+  maxPivotColumns?: number;
 }
 
 export interface ViewportRow {
@@ -76,7 +87,8 @@ export interface ViewportRow {
   /**
    * Projected column values. For grouped and tree viewports, data is
    * prefixed by the six tree columns
-   * [depth, isExpanded, treeKey, isLeaf, label, childCount].
+   * [depth, isExpanded, treeKey, isLeaf, label, childCount]. For a pivot,
+   * the pivot columns follow the requested columns.
    */
   data: VuuRowDataItemType[];
 }
@@ -143,6 +155,12 @@ export interface ViewportBatch<R = ViewportRow> {
   size: number;
   sizeChanged: boolean;
   rows: R[];
+  /**
+   * Present when the pivot columns have changed since the last batch: the
+   * whole set, empty when the viewport is no longer pivoted. The batch then
+   * holds every row in range.
+   */
+  pivotColumns?: readonly PivotColumn[];
 }
 
 export interface LinkFilter {
@@ -169,6 +187,10 @@ export interface ViewportEngine<R = ViewportRow> {
   /** true between selectAll() and the next non-additive selection change */
   readonly isSelectAll: boolean;
   readonly table: RowSource;
+  /** The pivot columns, after the requested columns in each row. */
+  readonly pivotColumns: readonly PivotColumn[];
+  /** Whether pivot values were left out because of maxPivotColumns. */
+  readonly isPivotTruncated: boolean;
 
   /** Apply any pending table changes, return changes to send to client. */
   flush(): ViewportBatch<R>;

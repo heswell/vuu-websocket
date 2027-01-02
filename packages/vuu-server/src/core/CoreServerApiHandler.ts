@@ -68,6 +68,7 @@ import {
   TableNotFoundError,
 } from "../net/ClientRequestError";
 import type { WithTree } from "../viewport/ViewportTree";
+import type { WithPivot } from "../viewport/ViewportPivot";
 
 const log = getLogger("vuu.core");
 const rpcLog = getLogger("vuu.rpc");
@@ -297,7 +298,7 @@ export class CoreServerApiHandler implements ServerApi {
   }
 
   private processCreateViewPortRequest(
-    msg: WithTree<VuuViewportCreateRequest>,
+    msg: WithPivot<WithTree<VuuViewportCreateRequest>>,
     ctx: RequestContext,
   ) {
     const tableName = msg.table.table;
@@ -328,7 +329,15 @@ export class CoreServerApiHandler implements ServerApi {
       // This diverges from the originasl;
       viewport.postDataForCurrentRange();
 
-      return vsMsg(CreateViewPortSuccess(viewport.id, tableName, msg), ctx);
+      return vsMsg(
+        CreateViewPortSuccess(
+          viewport.id,
+          tableName,
+          msg,
+          viewport.pivotColumns,
+        ),
+        ctx,
+      );
     } else {
       return vsMsg(
         CreateViewPortReject(
@@ -341,7 +350,7 @@ export class CoreServerApiHandler implements ServerApi {
   }
 
   private processChangeViewPortRequest(
-    { viewPortId, ...options }: WithTree<VuuViewportChangeRequest>,
+    { viewPortId, ...options }: WithPivot<WithTree<VuuViewportChangeRequest>>,
     ctx: RequestContext,
   ) {
     try {
@@ -350,7 +359,10 @@ export class CoreServerApiHandler implements ServerApi {
         ctx.session,
       );
       viewport.changeViewport(options);
-      return vsMsg(ChangeViewPortSuccess(viewPortId, options), ctx);
+      return vsMsg(
+        ChangeViewPortSuccess(viewPortId, options, viewport.pivotColumns),
+        ctx,
+      );
     } catch (e) {
       logRequestError(log, `CHANGE_VP ${viewPortId}`, e, ctx);
       return errorMsg(

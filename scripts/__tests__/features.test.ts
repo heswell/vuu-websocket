@@ -45,11 +45,14 @@ describe("feature specs", () => {
     const features = resolveFeatures("compat,tree");
     expect(featureDefines(features)).toEqual({
       __VUU_FEATURE_TREE__: "true",
+      __VUU_FEATURE_PIVOT__: "false",
       __VUU_FEATURE_VIEWPORT_EXPORT__: "false",
     });
     expect(bunDefineArgs(features)).toEqual([
       "--define",
       "__VUU_FEATURE_TREE__=true",
+      "--define",
+      "__VUU_FEATURE_PIVOT__=false",
       "--define",
       "__VUU_FEATURE_VIEWPORT_EXPORT__=false",
     ]);

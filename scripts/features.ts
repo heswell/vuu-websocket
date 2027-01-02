@@ -28,6 +28,16 @@ export const FEATURES = {
       "@heswell/vuu-data-engine-local",
     ],
   },
+  pivot: {
+    define: "__VUU_FEATURE_PIVOT__",
+    description:
+      "Horizontal pivot: the pivot option on CREATE_VP and CHANGE_VP, the VP_PIVOT_COLUMNS message, and pivot on EngineDataSource",
+    packages: [
+      "@heswell/vuu-viewport",
+      "@heswell/vuu-server",
+      "@heswell/vuu-data-engine-local",
+    ],
+  },
   viewportExport: {
     define: "__VUU_FEATURE_VIEWPORT_EXPORT__",
     description:

@@ -9,5 +9,12 @@ export {
   ROOT_KEY,
 } from "./GroupTree.ts";
 export { ParentTree } from "./ParentTree.ts";
+export {
+  DEFAULT_MAX_PIVOT_COLUMNS,
+  pivotColumnName,
+  PivotSlots,
+  type PivotColumn,
+  type VuuPivot,
+} from "./Pivot.ts";
 export { InMemoryViewport, inMemoryDataEngine } from "./InMemoryViewport.ts";
-export { FEATURE_TREE } from "./features.ts";
+export { FEATURE_PIVOT, FEATURE_TREE } from "./features.ts";

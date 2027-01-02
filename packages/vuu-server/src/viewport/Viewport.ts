@@ -9,8 +9,10 @@ import type {
 import { EventEmitter } from "@vuu-ui/vuu-utils";
 import type { Table } from "@heswell/vuu-table";
 import {
+  DEFAULT_MAX_PIVOT_COLUMNS,
   inMemoryDataEngine,
   type DataEngine,
+  type PivotColumn,
   type RowPredicate,
   type ViewportBatch,
   type ViewportConfig,
@@ -18,6 +20,13 @@ import {
 } from "@heswell/vuu-viewport";
 import { ViewPortDef } from "../api/ViewPortDef";
 import { requestedTree, validateTree, type WithTree } from "./ViewportTree";
+import {
+  requestedPivot,
+  validatePivot,
+  type WithPivot,
+} from "./ViewportPivot";
+import { ClientRequestError } from "../net/ClientRequestError";
+import { FEATURE_PIVOT } from "../features";
 import { Column } from "../api/TableDef";
 import { DataTable, isDataTable } from "../core/table/InMemDataTable";
 import { ClientSessionId } from "../net/ClientConnectionCreator";
@@ -29,7 +38,8 @@ import {
   PermissionFilter,
 } from "../core/filter/PermissionFilter";
 
-export type ViewPortUpdateType = "SIZE" | "ROW";
+/** PIVOT_COLUMNS: the pivot columns changed, sent ahead of the rows after it */
+export type ViewPortUpdateType = "SIZE" | "ROW" | "PIVOT_COLUMNS";
 
 export interface ViewPortSelection {
   rowKeys: ReadonlySet<string>;
@@ -73,6 +83,8 @@ export interface ViewPortUpdate {
   sel: 0 | 1;
   /** projected row values, empty for SIZE updates */
   data: VuuRowDataItemType[];
+  /** PIVOT_COLUMNS updates only */
+  pivotColumns?: readonly PivotColumn[];
 }
 export interface ViewPortRowUpdate extends ViewPortUpdate {
   vpUpdate: "ROW";
@@ -247,6 +259,9 @@ export type ViewportEvents = {
 
 const NO_SIZE = -1;
 
+const pivotTooWide = () =>
+  `pivot has more than ${DEFAULT_MAX_PIVOT_COLUMNS} columns`;
+
 export class Viewport extends EventEmitter<ViewportEvents> {
   #clientSessionId: ClientSessionId;
   #enabled: boolean = true;
@@ -260,6 +275,8 @@ export class Viewport extends EventEmitter<ViewportEvents> {
   #user: VuuUser;
   #viewPortDef: ViewPortDef;
   #viewPortVisualLink?: RuntimeViewPortVisualLink;
+  /** the pivot columns the client has, from a reply or VP_PIVOT_COLUMNS */
+  #announcedPivotColumns: readonly PivotColumn[];
 
   constructor(
     id: string,
@@ -283,6 +300,14 @@ export class Viewport extends EventEmitter<ViewportEvents> {
     this.#table = table;
     const tree = requestedTree(config.tree);
     validateTree(tree, table.schema, config.groupBy, config.aggregations);
+    const pivot = requestedPivot(config.pivot);
+    validatePivot(
+      pivot,
+      table.schema,
+      config.groupBy,
+      config.aggregations,
+      tree,
+    );
     const engineTable = table as unknown as Table;
     this.#engine = dataEngine.createViewport(engineTable, {
       id,
@@ -292,6 +317,7 @@ export class Viewport extends EventEmitter<ViewportEvents> {
       groupBy: config.groupBy,
       sort: config.sort,
       tree,
+      pivot,
       range: config.range ?? range,
       onPendingChanges: () => markDirty(this),
       rowWriter: {
@@ -312,6 +338,17 @@ export class Viewport extends EventEmitter<ViewportEvents> {
         values: (update) => update.data,
       },
     });
+    if (pivot && this.#engine.isPivotTruncated) {
+      this.#engine.destroy();
+      throw new ClientRequestError(pivotTooWide());
+    }
+    // the CREATE_VP reply carries the pivot columns
+    this.#announcedPivotColumns = this.#engine.pivotColumns;
+  }
+
+  /** The pivot columns, after the requested columns in each row. */
+  get pivotColumns() {
+    return this.#engine.pivotColumns;
   }
 
   private expandColumns(columns?: string[]) {
@@ -476,7 +513,8 @@ export class Viewport extends EventEmitter<ViewportEvents> {
 
   /**
    * A change request carries the whole config, so a request without tree
-   * makes the viewport flat.
+   * makes the viewport flat, one without pivot unpivots it. The
+   * CHANGE_VP reply carries the pivot columns.
    */
   changeViewport({
     aggregations,
@@ -484,21 +522,32 @@ export class Viewport extends EventEmitter<ViewportEvents> {
     filterSpec,
     groupBy,
     sort,
-    tree: requested,
-  }: WithTree<Partial<Omit<VuuViewportChangeRequest, "viewPortId" | "type">>>) {
-    const tree = requestedTree(requested);
+    tree: requestedTreeConfig,
+    pivot: requestedPivotConfig,
+  }: WithPivot<
+    WithTree<Partial<Omit<VuuViewportChangeRequest, "viewPortId" | "type">>>
+  >) {
+    const tree = requestedTree(requestedTreeConfig);
     validateTree(tree, this.#table.schema, groupBy, aggregations);
-    const batch = this.post(
-      this.#engine.setConfig({
-        aggregations,
-        columns: this.expandColumns(columns),
-        filterSpec,
-        groupBy,
-        sort,
-        tree,
-      }),
-    );
-    return batch;
+    const pivot = requestedPivot(requestedPivotConfig);
+    validatePivot(pivot, this.#table.schema, groupBy, aggregations, tree);
+    const previous = this.#engine.config;
+    const batch = this.#engine.setConfig({
+      aggregations,
+      columns: this.expandColumns(columns),
+      filterSpec,
+      groupBy,
+      sort,
+      tree,
+      pivot,
+    });
+    if (pivot && this.#engine.isPivotTruncated) {
+      // the client keeps its viewport as it was
+      this.post(this.#engine.setConfig({ ...previous }));
+      throw new ClientRequestError(pivotTooWide());
+    }
+    if (batch.pivotColumns) this.#announcedPivotColumns = batch.pivotColumns;
+    return this.post(batch);
   }
 
   openTreeNode(treeKey: string) {
@@ -608,6 +657,31 @@ export class Viewport extends EventEmitter<ViewportEvents> {
     }
     const { rows, size, sizeChanged } = batch;
     const outboundQ = this.#outboundQ;
+
+    // a full resend also catches up a change made while disabled
+    const pivotColumns =
+      batch.pivotColumns ??
+      (forceSizeMessage ? this.#engine.pivotColumns : undefined);
+    if (
+      FEATURE_PIVOT &&
+      pivotColumns &&
+      pivotColumns !== this.#announcedPivotColumns
+    ) {
+      this.#announcedPivotColumns = pivotColumns;
+      // queued rows have the old columns; the batch resends every row
+      outboundQ.discardViewport(this);
+      const update = ViewPortUpdate(
+        this.#requestId,
+        this,
+        null,
+        NO_SIZE,
+        "PIVOT_COLUMNS",
+        NO_SIZE,
+        "PIVOT_COLUMNS",
+      );
+      update.pivotColumns = pivotColumns;
+      outboundQ.pushHighPriority(update);
+    }
 
     if (sizeChanged || forceSizeMessage) {
       outboundQ.pushHighPriority(

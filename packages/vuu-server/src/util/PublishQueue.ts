@@ -2,6 +2,15 @@ import type { ViewPortUpdate } from "../viewport/Viewport";
 
 const NO_DATA = [] as const;
 const SIZE_KEY = -1;
+const PIVOT_COLUMNS_KEY = -2;
+
+/** the key a pending update is merged by, within its viewport */
+const mergeKey = ({ vpUpdate, index }: ViewPortUpdate) =>
+  vpUpdate === "ROW"
+    ? index
+    : vpUpdate === "SIZE"
+      ? SIZE_KEY
+      : PIVOT_COLUMNS_KEY;
 
 export abstract class PublishQueue<T> {
   abstract push(entry: T): void;
@@ -9,6 +18,8 @@ export abstract class PublishQueue<T> {
   abstract pop(): T | undefined;
   abstract popUpTo(i: number): T[];
   abstract isEmpty(): boolean;
+  /** Drop every update waiting for the viewport. */
+  abstract discardViewport(vp: object): void;
   public length = 0;
   /** Entries pushed since the queue was created. */
   public pushed = 0;
@@ -44,7 +55,7 @@ export class OutboundRowPublishQueue extends PublishQueue<ViewPortUpdate> {
   }
 
   private merge(entry: ViewPortUpdate) {
-    const key = entry.vpUpdate === "SIZE" ? SIZE_KEY : entry.index;
+    const key = mergeKey(entry);
     let pendingForVp = this.pending.get(entry.vp);
     if (pendingForVp === undefined) {
       pendingForVp = new Map();
@@ -61,6 +72,7 @@ export class OutboundRowPublishQueue extends PublishQueue<ViewPortUpdate> {
     existing.rowKey = entry.rowKey;
     existing.sel = entry.sel;
     existing.data = entry.data;
+    existing.pivotColumns = entry.pivotColumns;
     this.merged += 1;
     return true;
   }
@@ -71,7 +83,7 @@ export class OutboundRowPublishQueue extends PublishQueue<ViewPortUpdate> {
       const entry = entries[i];
       const pendingForVp = pending.get(entry.vp);
       if (pendingForVp !== undefined) {
-        pendingForVp.delete(entry.vpUpdate === "SIZE" ? SIZE_KEY : entry.index);
+        pendingForVp.delete(mergeKey(entry));
         if (pendingForVp.size === 0) pending.delete(entry.vp);
       }
     }
@@ -122,5 +134,20 @@ export class OutboundRowPublishQueue extends PublishQueue<ViewPortUpdate> {
 
   isEmpty(): boolean {
     return this.length === 0;
+  }
+
+  discardViewport(vp: object): void {
+    if (!this.pending.has(vp)) return;
+    this.pending.delete(vp);
+    const removeFrom = (entries: ViewPortUpdate[]) => {
+      let kept = 0;
+      for (let i = 0; i < entries.length; i++) {
+        if (entries[i].vp !== vp) entries[kept++] = entries[i];
+      }
+      entries.length = kept;
+    };
+    removeFrom(this.highPriorityQueue);
+    removeFrom(this.queue);
+    this.length = this.highPriorityQueue.length + this.queue.length;
   }
 }

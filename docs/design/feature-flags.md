@@ -11,6 +11,7 @@ Every feature is listed in [`scripts/features.ts`](../../scripts/features.ts).
 | Feature          | Constant                          | Packages                                    | What it adds                                                         |
 | ---------------- | --------------------------------- | ------------------------------------------- | -------------------------------------------------------------------- |
 | `tree`           | `__VUU_FEATURE_TREE__`            | vuu-viewport, vuu-server, vuu-data-engine-local | The parent-key `tree` option on `CREATE_VP`, `CHANGE_VP` and `EngineDataSource` |
+| `pivot`          | `__VUU_FEATURE_PIVOT__`           | vuu-viewport, vuu-server, vuu-data-engine-local | The `pivot` option on `CREATE_VP`, `CHANGE_VP` and `EngineDataSource`, and the `VP_PIVOT_COLUMNS` message |
 | `viewportExport` | `__VUU_FEATURE_VIEWPORT_EXPORT__` | vuu-server                                  | The `EXPORT_VIEWPORT` rpc and the `/api/export/<id>` HTTP route      |
 
 Server API that doesn't change the protocol, such as session stats, is not
@@ -63,7 +64,7 @@ are external in a build, so each package has its own `features.ts` and
 doesn't import another package's flags.
 
 An application can tell which features a vuu-server build has from
-`vuuServerFeatures`. vuu-viewport exports `FEATURE_TREE`.
+`vuuServerFeatures`. vuu-viewport exports `FEATURE_TREE` and `FEATURE_PIVOT`.
 
 ## Compat behaviour
 
@@ -72,6 +73,11 @@ A feature that is off behaves as Scala Vuu, not as an error of its own:
 - `tree`: a `tree` field on `CREATE_VP` or `CHANGE_VP` is ignored, as an
   unknown field, and isn't echoed in the success reply. The viewport is flat.
   `EngineDataSource` ignores `tree` in the same way.
+- `pivot`: a `pivot` field on `CREATE_VP` or `CHANGE_VP` is ignored, as an
+  unknown field, and isn't echoed in the success reply. The viewport is
+  grouped by its `groupBy` and `aggregations`, with no pivot columns, and
+  `VP_PIVOT_COLUMNS` is never sent. `EngineDataSource` ignores `pivot` in the
+  same way.
 - `viewportExport`: `EXPORT_VIEWPORT` goes to the viewport's service like any
   other rpc, which rejects it as unknown. The HTTP route isn't registered.
 
