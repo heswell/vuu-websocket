@@ -7,6 +7,7 @@ import type {
   DeleteRowMode,
   CopyOption,
   EditSessionMode,
+  EditValue,
   SessionDataSourceOverrides,
   SessionType,
 } from "@vuu-ui/vuu-data-types";
@@ -201,13 +202,14 @@ export class ModuleDataSource extends EngineDataSource {
     }
   }
 
-  async editCell(key: string, column: string, data: VuuRowDataItemType) {
+  async editCell(key: string, column: string, data: EditValue) {
     return this.rpcRequest({
       type: "RPC_REQUEST",
       rpcName: "editCell",
       params: {
         column,
-        data,
+        // As on the Vuu server, a cleared cell is an empty string
+        data: data ?? "",
         key,
       },
     });
