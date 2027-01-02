@@ -188,6 +188,17 @@ describe("EngineDataSource", () => {
       await nextFrame();
       expect(onResize.mock.calls[0][0]).toBe(2);
     });
+
+    it("sends filtered rows to the client within the same task", async () => {
+      const dataSource = createDataSource();
+      const callback = vi.fn<DataSourceSubscribeCallback>();
+      await dataSource.subscribe({ range: Range(0, 10) }, callback);
+      callback.mockClear();
+      dataSource.filter = { filter: 'ccy = "USD"' };
+      expect(callback).not.toHaveBeenCalled();
+      await Promise.resolve();
+      expect(lastRows(callback).map((row) => row[KEY])).toEqual(["1", "3"]);
+    });
   });
 
   describe("groupBy", () => {
