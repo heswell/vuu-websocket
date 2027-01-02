@@ -7,6 +7,8 @@ import {
   type RowWriter,
   type ViewportBatch,
   type ViewportEngine,
+  type PivotColumn,
+  type VuuPivot,
   type VuuTree,
 } from "@heswell/vuu-viewport";
 import type {
@@ -26,7 +28,7 @@ import type {
   WithFullConfig,
 } from "@vuu-ui/vuu-data-types";
 import { parseFilter } from "@vuu-ui/vuu-filter-parser";
-import { FEATURE_TREE } from "./features";
+import { FEATURE_PIVOT, FEATURE_TREE } from "./features";
 import type { Filter } from "@vuu-ui/vuu-filter-types";
 import type {
   LinkDescriptorWithLabel,
@@ -70,7 +72,7 @@ import { RowKeys } from "./RowKeys";
 export type EngineDataSourceSubscribeProps = Omit<
   DataSourceSubscribeProps,
   "range"
-> & { range?: Range | VuuRange; tree?: VuuTree };
+> & { range?: Range | VuuRange; tree?: VuuTree; pivot?: VuuPivot };
 
 /**
  * The parent-key tree of a dataSource config. The published DataSourceConfig
@@ -81,6 +83,21 @@ type WithTree<T> = T & { tree?: VuuTree };
 /** undefined in a build without the tree feature, which ignores tree */
 const treeOf = (config: object): VuuTree | undefined =>
   FEATURE_TREE ? (config as WithTree<object>).tree : undefined;
+
+/**
+ * The pivot of a dataSource config. The published DataSourceConfig type
+ * doesn't have it yet.
+ */
+type WithPivot<T> = T & { pivot?: VuuPivot };
+
+/** undefined in a build without the pivot feature, which ignores pivot */
+const pivotOf = (config: object): VuuPivot | undefined =>
+  FEATURE_PIVOT ? (config as WithPivot<object>).pivot : undefined;
+
+const isPivotChanged = (p1?: VuuPivot, p2?: VuuPivot) =>
+  JSON.stringify(p1?.pivotBy) !== JSON.stringify(p2?.pivotBy);
+
+const NO_PIVOT_COLUMNS: readonly PivotColumn[] = [];
 
 const isTreeChanged = (t1?: VuuTree, t2?: VuuTree) =>
   t1?.parentColumn !== t2?.parentColumn ||
@@ -127,6 +144,11 @@ export interface EngineDataSourceConstructorProps extends Omit<
   table?: Table;
   /** shows the rows as a tree, from a column holding each row's parent key */
   tree?: VuuTree;
+  /**
+   * Pivots the grouped rows: the values of the pivotBy columns become
+   * columns, after the requested columns. Needs groupBy and aggregations.
+   */
+  pivot?: VuuPivot;
 }
 
 /**
@@ -144,6 +166,11 @@ const CLIENT_DATA_OFFSET = 10;
  */
 type EngineDataSourceEvents = DataSourceEvents & {
   busy: (busy: boolean) => void;
+  /**
+   * The pivot columns have changed: the whole set, empty when the
+   * dataSource is no longer pivoted. Rows that follow have the new columns.
+   */
+  "pivot-columns": (pivotColumns: readonly PivotColumn[]) => void;
 };
 
 export class EngineDataSource
@@ -204,6 +231,7 @@ export class EngineDataSource
     table,
     title,
     tree,
+    pivot,
     viewport,
   }: EngineDataSourceConstructorProps) {
     super();
@@ -237,7 +265,8 @@ export class EngineDataSource
       groupBy: groupBy || this._config.groupBy,
       sort: sort || this._config.sort,
       tree,
-    } as WithTree<DataSourceConfig>);
+      pivot,
+    } as WithPivot<WithTree<DataSourceConfig>>);
 
     this.#engine = this.#createEngine();
   }
@@ -260,6 +289,7 @@ export class EngineDataSource
       range: this.#bufferedRange,
       sort,
       tree: treeOf(this._config),
+      pivot: pivotOf(this._config),
     });
     if (this.#linkFilter) {
       engine.setLinkFilter(this.#linkFilter);
@@ -284,6 +314,19 @@ export class EngineDataSource
 
   get #isGrouped() {
     return this._config.groupBy.length > 0;
+  }
+
+  /** The pivot columns, after the requested columns in each row. */
+  get pivotColumns(): readonly PivotColumn[] {
+    return FEATURE_PIVOT ? this.engine.pivotColumns : NO_PIVOT_COLUMNS;
+  }
+
+  /** rows to follow have new columns: drop the cached rows and tell listeners */
+  #pivotColumnsChanged(batch: ViewportBatch<DataSourceRowWithBigint>) {
+    if (FEATURE_PIVOT && batch.pivotColumns) {
+      this.#clearRows();
+      this.emit("pivot-columns", batch.pivotColumns);
+    }
   }
 
   /** grouped, or a parent-key tree: rows carry tree metadata */
@@ -404,6 +447,7 @@ export class EngineDataSource
   }
 
   #dispatch(batch: ViewportBatch<DataSourceRowWithBigint>) {
+    this.#pivotColumnsChanged(batch);
     const sizeChanged = batch.size !== this.#size;
     this.#size = batch.size;
     if (sizeChanged) {
@@ -464,6 +508,7 @@ export class EngineDataSource
       groupBy,
       filterSpec,
       tree,
+      pivot,
     }: EngineDataSourceSubscribeProps,
     callback: DataSourceSubscribeCallback,
   ) {
@@ -478,7 +523,7 @@ export class EngineDataSource
 
     let config = this._config;
     const hasConfigProps =
-      aggregations || columns || filterSpec || groupBy || sort || tree;
+      aggregations || columns || filterSpec || groupBy || sort || tree || pivot;
     if (hasConfigProps) {
       config = {
         ...config,
@@ -489,7 +534,8 @@ export class EngineDataSource
         groupBy: groupBy || config.groupBy,
         sort: sort || config.sort,
         tree: treeOf({ tree }) || treeOf(config),
-      } as WithTree<typeof config>;
+        pivot: pivotOf({ pivot }) || pivotOf(config),
+      } as WithPivot<WithTree<typeof config>>;
     }
 
     const subscribedMessage: DataSourceSubscribedMessage = {
@@ -669,6 +715,7 @@ export class EngineDataSource
     config: WithBaseFilter<DataSourceConfig>,
   ): WithBaseFilter<WithFullConfig> {
     const tree = treeOf(config);
+    const pivot = pivotOf(config);
     const fullConfig = withConfigDefaults(
       config?.filterSpec?.filter && config.filterSpec.filterStruct === undefined
         ? {
@@ -680,8 +727,14 @@ export class EngineDataSource
           }
         : config,
     );
-    // withConfigDefaults doesn't carry tree
-    return tree ? ({ ...fullConfig, tree } as typeof fullConfig) : fullConfig;
+    // withConfigDefaults doesn't carry tree or pivot
+    return tree || pivot
+      ? ({
+          ...fullConfig,
+          ...(tree && { tree }),
+          ...(pivot && { pivot }),
+        } as typeof fullConfig)
+      : fullConfig;
   }
 
   get config() {
@@ -691,10 +744,14 @@ export class EngineDataSource
   set config(config: WithBaseFilter<WithFullConfig>) {
     const { noChanges, ...changes } = isConfigChanged(this._config, config);
     const treeChanged = isTreeChanged(treeOf(this._config), treeOf(config));
-    if (noChanges === true && !treeChanged) {
+    const pivotChanged = isPivotChanged(
+      pivotOf(this._config),
+      pivotOf(config),
+    );
+    if (noChanges === true && !treeChanged && !pivotChanged) {
       return;
     }
-    const configChanges = { ...changes, treeChanged };
+    const configChanges = { ...changes, treeChanged, pivotChanged };
     const { visualLink } = this._config;
     this._config = { ...this.#normaliseConfig(config), visualLink };
     this.#applyConfigToEngine(configChanges);
@@ -703,7 +760,8 @@ export class EngineDataSource
       configChanges.filterChanged ||
       configChanges.baseFilterChanged ||
       configChanges.groupByChanged ||
-      configChanges.treeChanged
+      configChanges.treeChanged ||
+      configChanges.pivotChanged
     ) {
       nextFrame(() => {
         this.emit("resize", this.size);
@@ -740,7 +798,9 @@ export class EngineDataSource
       groupBy,
       sort,
       tree: treeOf(this._config),
+      pivot: pivotOf(this._config),
     });
+    this.#pivotColumnsChanged(batch);
     // rows will be resent to client in full on next frame, but the cache is
     // populated now, so rows are immediately available via getRowAtIndex
     this.#clearRows();

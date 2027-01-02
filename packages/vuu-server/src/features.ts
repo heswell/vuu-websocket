@@ -8,6 +8,12 @@ declare const __VUU_FEATURE_TREE__: boolean | undefined;
 export const FEATURE_TREE: boolean =
   typeof __VUU_FEATURE_TREE__ === "undefined" ? true : __VUU_FEATURE_TREE__;
 
+declare const __VUU_FEATURE_PIVOT__: boolean | undefined;
+
+/** Horizontal pivot: the pivot option of a viewport. */
+export const FEATURE_PIVOT: boolean =
+  typeof __VUU_FEATURE_PIVOT__ === "undefined" ? true : __VUU_FEATURE_PIVOT__;
+
 declare const __VUU_FEATURE_VIEWPORT_EXPORT__: boolean | undefined;
 
 /** The EXPORT_VIEWPORT rpc and its HTTP route. */
@@ -19,5 +25,6 @@ export const FEATURE_VIEWPORT_EXPORT: boolean =
 /** The features this build of vuu-server has. */
 export const vuuServerFeatures = Object.freeze({
   tree: FEATURE_TREE,
+  pivot: FEATURE_PIVOT,
   viewportExport: FEATURE_VIEWPORT_EXPORT,
 });

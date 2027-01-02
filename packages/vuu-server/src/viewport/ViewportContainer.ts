@@ -45,6 +45,7 @@ import {
   ViewportNotFoundError,
 } from "../net/ClientRequestError";
 import type { WithTree } from "./ViewportTree";
+import type { WithPivot } from "./ViewportPivot";
 import { FEATURE_VIEWPORT_EXPORT } from "../features";
 
 const log = getLogger("vuu.viewport");
@@ -146,7 +147,8 @@ export class ViewportContainer extends EventEmitter<ViewportEvents> {
       range,
       sort,
       tree,
-    }: WithTree<VuuViewportCreateRequest>,
+      pivot,
+    }: WithPivot<WithTree<VuuViewportCreateRequest>>,
   ) {
     const { sessionId } = clientSessionId;
     if (
@@ -167,7 +169,7 @@ export class ViewportContainer extends EventEmitter<ViewportEvents> {
       { columns, filterSpec, groupBy, sort },
       range,
       table,
-      { aggregations, columns, filterSpec, groupBy, range, sort, tree },
+      { aggregations, columns, filterSpec, groupBy, range, sort, tree, pivot },
       viewPortDef,
     );
 

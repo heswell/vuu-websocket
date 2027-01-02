@@ -7,3 +7,9 @@ declare const __VUU_FEATURE_TREE__: boolean | undefined;
 /** Parent-key trees: the tree option of a viewport. */
 export const FEATURE_TREE: boolean =
   typeof __VUU_FEATURE_TREE__ === "undefined" ? true : __VUU_FEATURE_TREE__;
+
+declare const __VUU_FEATURE_PIVOT__: boolean | undefined;
+
+/** Horizontal pivot: the pivot option of a viewport. */
+export const FEATURE_PIVOT: boolean =
+  typeof __VUU_FEATURE_PIVOT__ === "undefined" ? true : __VUU_FEATURE_PIVOT__;

@@ -15,6 +15,7 @@ import {
   HeartBeat,
   JsonViewServerMessage,
   TableRowUpdates,
+  ViewPortPivotColumns,
   type ViewServerMessage,
 } from "./Messages";
 import { RequestId } from "../client/messages/ClientMessage";
@@ -29,6 +30,7 @@ import {
 import { getLogger } from "@heswell/service-utils/browser";
 import { ClientRequestError } from "./ClientRequestError";
 import { VuuCloseCode } from "./CloseCodes";
+import { FEATURE_PIVOT } from "../features";
 import type { SendCycleTotals, SessionStats } from "./SessionStats";
 
 const log = getLogger("vuu.session");
@@ -136,10 +138,40 @@ class DefaultMessageHandlerImpl implements MessageHandler {
     this.channel.close(code, reason);
   };
 
+  /**
+   * Sends the updates as TABLE_ROW messages. A PIVOT_COLUMNS update is sent
+   * as VP_PIVOT_COLUMNS between the rows before it and the rows after it.
+   */
   private sendUpdatesInternal(
     updates: ViewPortUpdate[],
     totals?: SendCycleTotals,
   ) {
+    if (!FEATURE_PIVOT) return this.sendRowUpdates(updates, totals);
+    let start = 0;
+    for (let i = 0; i < updates.length; i++) {
+      const update = updates[i];
+      if (update.vpUpdate === "PIVOT_COLUMNS") {
+        this.sendRowUpdates(updates.slice(start, i), totals);
+        start = i + 1;
+        if (update.vpRequestId === update.vp.requestId) {
+          this.channel.send(
+            JSON.stringify(
+              JsonViewServerMessage(
+                "",
+                this.session.sessionId,
+                ViewPortPivotColumns(update.vp.id, update.pivotColumns ?? []),
+              ),
+            ),
+          );
+          this.#messagesSent += 1;
+          if (totals) totals.messagesSent += 1;
+        }
+      }
+    }
+    this.sendRowUpdates(start === 0 ? updates : updates.slice(start), totals);
+  }
+
+  private sendRowUpdates(updates: ViewPortUpdate[], totals?: SendCycleTotals) {
     if (updates.length) {
       const formatted = this.formatDataOutbound(updates);
 

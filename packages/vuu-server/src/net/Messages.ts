@@ -32,6 +32,13 @@ import type {
   VuuViewportVisualLinksResponse,
 } from "@vuu-ui/vuu-protocol-types";
 import { requestedTree, type WithTree } from "../viewport/ViewportTree";
+import type { PivotColumn } from "@heswell/vuu-viewport";
+import {
+  requestedPivot,
+  type VuuViewportPivotColumns,
+  type WithPivot,
+  type WithPivotColumns,
+} from "../viewport/ViewportPivot";
 import { RowUpdate } from "./row/RowUpdate";
 import type { LoginSuccessOptions } from "./LoginSuccess";
 
@@ -44,7 +51,10 @@ export type RpcResponse = Omit<VuuRpcServiceResponse, "error" | "rpcName"> & {
   rpcName: string;
 };
 
-export type ViewServerMessageBody = ServerMessageBody | RpcResponse;
+export type ViewServerMessageBody =
+  | ServerMessageBody
+  | RpcResponse
+  | VuuViewportPivotColumns;
 
 export interface ViewServerMessage {
   body: ViewServerMessageBody;
@@ -121,11 +131,16 @@ export const GetTableListResponse = (
   type: "TABLE_LIST_RESP",
 });
 
+/**
+ * pivotColumns are the viewport's pivot columns, sent with the pivot echo
+ * when the request was pivoted.
+ */
 export const CreateViewPortSuccess = (
   viewPortId: string,
   table: string,
-  msg: WithTree<VuuViewportCreateRequest>,
-): WithTree<VuuViewportCreateSuccessResponse> => ({
+  msg: WithPivot<WithTree<VuuViewportCreateRequest>>,
+  pivotColumns?: readonly PivotColumn[],
+): WithPivotColumns<WithTree<VuuViewportCreateSuccessResponse>> => ({
   aggregations: msg.aggregations,
   columns: msg.columns,
   filterSpec: msg.filterSpec,
@@ -134,22 +149,42 @@ export const CreateViewPortSuccess = (
   sort: msg.sort,
   table,
   ...(requestedTree(msg.tree) && { tree: msg.tree }),
+  ...(requestedPivot(msg.pivot) && {
+    pivot: msg.pivot,
+    pivotColumns: pivotColumns ?? [],
+  }),
   type: "CREATE_VP_SUCCESS",
   viewPortId,
 });
 
 export const ChangeViewPortSuccess = (
   viewPortId: string,
-  msg: WithTree<Omit<VuuViewportChangeRequest, "type" | "viewPortId">>,
-): WithTree<VuuViewportChangeResponse> => ({
+  msg: WithPivot<
+    WithTree<Omit<VuuViewportChangeRequest, "type" | "viewPortId">>
+  >,
+  pivotColumns?: readonly PivotColumn[],
+): WithPivotColumns<WithTree<VuuViewportChangeResponse>> => ({
   aggregations: msg.aggregations,
   columns: msg.columns,
   filterSpec: msg.filterSpec,
   groupBy: msg.groupBy,
   sort: msg.sort,
   ...(requestedTree(msg.tree) && { tree: msg.tree }),
+  ...(requestedPivot(msg.pivot) && {
+    pivot: msg.pivot,
+    pivotColumns: pivotColumns ?? [],
+  }),
   type: "CHANGE_VP_SUCCESS",
   viewPortId,
+});
+
+export const ViewPortPivotColumns = (
+  viewPortId: string,
+  pivotColumns: readonly PivotColumn[],
+): VuuViewportPivotColumns => ({
+  type: "VP_PIVOT_COLUMNS",
+  viewPortId,
+  pivotColumns,
 });
 
 export const CreateViewPortReject = (
