@@ -699,19 +699,22 @@ export class EngineDataSource
     this._config = { ...this.#normaliseConfig(config), visualLink };
     this.#applyConfigToEngine(configChanges);
 
+    // Rows for the new config go out on a microtask, after the caller's code
+    // has run but within the same task, so the client renders them in the
+    // frame that follows the change rather than a frame later.
     if (
       configChanges.filterChanged ||
       configChanges.baseFilterChanged ||
       configChanges.groupByChanged ||
       configChanges.treeChanged
     ) {
-      nextFrame(() => {
+      queueMicrotask(() => {
         this.emit("resize", this.size);
       });
     }
 
     if (this.#status === "subscribed") {
-      nextFrame(() => {
+      queueMicrotask(() => {
         this.sendSizeUpdateToClient();
         if (this.#preserveScrollPositionAcrossConfigChange) {
           this.#preserveScrollPositionAcrossConfigChange = false;
