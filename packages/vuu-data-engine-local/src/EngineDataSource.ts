@@ -680,8 +680,14 @@ export class EngineDataSource
           }
         : config,
     );
-    // withConfigDefaults doesn't carry tree
-    return tree ? ({ ...fullConfig, tree } as typeof fullConfig) : fullConfig;
+    // tree is in the config only when the tree feature is built in and the
+    // config has one, whatever withConfigDefaults carries over.
+    const { tree: _ignored, ...configWithoutTree } = fullConfig as WithTree<
+      typeof fullConfig
+    >;
+    return tree
+      ? ({ ...configWithoutTree, tree } as typeof fullConfig)
+      : (configWithoutTree as typeof fullConfig);
   }
 
   get config() {
