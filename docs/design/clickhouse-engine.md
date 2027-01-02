@@ -407,9 +407,11 @@ already handle `null` cell values.
 
 ### 8.3 64-bit integers
 
-By default ClickHouse quotes 64-bit integers in JSON output
-(`output_format_json_quote_64bit_integers = 1`). The gateway keeps that
-setting and the decoder converts values itself:
+Recent ClickHouse versions do not quote 64-bit integers in JSON output:
+`output_format_json_quote_64bit_integers` is `0` by default (checked on
+26.12). `JSON.parse` would then round values beyond 2^53. The gateway
+therefore **always** sets it to `1`, and the decoder converts the quoted
+values itself:
 
 - a value within ±(2^53−1) becomes a `number`;
 - otherwise it becomes a `bigint` internally, and is emitted through
@@ -432,16 +434,21 @@ input `compileFilter` (`packages/vuu-viewport/src/filter.ts`) works from.
 | `and`/`or` | `(a) AND (b)` / `(a) OR (b)`                                          |                                                                    |
 | `=` / `!=` | `c = {p:T}` / `c != {p:T}`                                            | `T` from the column's ClickHouse type                              |
 | `> >= < <=`| `c > {p:T}` …                                                         | SQL comparison is false for `NULL`, as `compileFilter` is          |
-| `in`       | `c IN {p:Array(T)}`                                                   | one array parameter, whatever the number of values                 |
+| `in`       | `has({p:Array(T)}, c)`                                                | one array parameter, whatever the number of values; values of the wrong type are dropped |
 | `starts`   | `startsWith(lowerUTF8(c), {p:String})`                                | the value is lowercased in JS, to match `compileFilter`            |
 | `ends`     | `endsWith(lowerUTF8(c), {p:String})`                                  |                                                                    |
-| `contains` | `positionCaseInsensitiveUTF8(c, {p:String}) > 0`                      | avoids escaping `%` and `_` for `ILIKE`                            |
+| `contains` | `position(lowerUTF8(c), {p:String}) > 0`                              | avoids escaping `%` and `_` for `ILIKE`                            |
 | unknown column or op | the whole filter becomes `0` (no rows) and a warning is logged | matches `rejectAll`                                           |
 
 - Values are never put into the SQL text. They always travel as `query_params`.
   Column names come only from the table definition's mapping, never from the
   client, so the generated SQL contains no client-supplied identifiers.
 - `{ asLong }` literals are unwrapped, as `normalizeValue` does.
+- A value of the wrong type for its column (a number against a string
+  column, say) makes `=`, relational and pattern clauses match nothing and
+  `!=` match everything, as strict equality does in `compileFilter`. On a
+  `Nullable` column, `!=` also matches `NULL`.
+- Implemented in `packages/vuu-engine-clickhouse/src/filterToSql.ts`.
 - Timestamps: a filter on an `epochtimestamp` column compares numbers
   (epoch ms) with `fromUnixTimestamp64Milli({p:Int64})`.
 - The output matches `compileFilter` on the same data. This is checked by a
@@ -454,8 +461,10 @@ comes the key, `ASC`, as a tie-break **always**. Without it, `LIMIT/OFFSET` page
 are not stable and rows can repeat or go missing between pages. With no
 sort, the engine uses `defaultSort` if set, otherwise the key alone.
 
-String order differs from the in-memory engine, which compares by code unit.
-ClickHouse compares bytes, which for UTF-8 gives the same order. Sorting by
+Nulls sort first ascending and last descending (`NULLS FIRST` / `NULLS
+LAST`), as in the in-memory engine. ClickHouse compares strings by bytes,
+which for UTF-8 gives the same order as the in-memory engine's code unit
+comparison, except for characters outside the Basic Multilingual Plane. Sorting by
 an `Enum` column sorts by the enum's numeric value, so enum columns are
 selected and sorted as `toString(c)`.
 
